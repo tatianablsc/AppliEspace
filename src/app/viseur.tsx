@@ -1,9 +1,12 @@
 import { Text, View } from "react-native";
+import { useModeNuit } from "../theme/ModeNuit";
 
 export default function Viseur() {
+  const { couleurs } = useModeNuit();
+
   return (
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-      <Text>Viseur</Text>
+      <Text style={{ color: couleurs.texte }}>Viseur</Text>
     </View>
   );
 }
