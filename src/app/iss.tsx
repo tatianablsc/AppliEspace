@@ -201,8 +201,8 @@ export default function Iss() {
             De {formaterHeure(item.debut)} à {formaterHeure(item.fin)}
           </Text>
           <Text style={{ color: couleurs.texteSecondaire }}>
-            Apparaît au {direction(item.azimutDebut)}, disparaît au{" "}
-            {direction(item.azimutFin)} · hauteur max {Math.round(item.hauteurMax)}°
+            {direction(item.azimutDebut)} → {direction(item.azimutFin)} · hauteur max{" "}
+            {Math.round(item.hauteurMax)}°
           </Text>
         </View>
       )}
