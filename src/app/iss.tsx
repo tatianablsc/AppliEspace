@@ -168,15 +168,34 @@ export default function Iss() {
             gap: 6,
           }}
         >
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
             <Text style={{ color: couleurs.texte, fontWeight: "bold", fontSize: 16 }}>
               {formaterJour(item.debut)}
             </Text>
-            {item.visible && (
-              <Text style={{ color: modeNuit ? couleurs.texte : "#34C759", fontWeight: "bold" }}>
-                Visible
-              </Text>
-            )}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              {item.visible && (
+                <Text style={{ color: modeNuit ? couleurs.texte : "#34C759", fontWeight: "bold" }}>
+                  Visible
+                </Text>
+              )}
+              <Pressable
+                onPress={() => partagerPassage(item, lieu?.nom ?? null)}
+                hitSlop={10}
+                accessibilityLabel="Partager ce passage"
+              >
+                <Ionicons
+                  name="share-outline"
+                  size={20}
+                  color={modeNuit ? couleurs.texte : couleurs.accent}
+                />
+              </Pressable>
+            </View>
           </View>
           <Text style={{ color: couleurs.texte }}>
             De {formaterHeure(item.debut)} à {formaterHeure(item.fin)}
@@ -185,19 +204,6 @@ export default function Iss() {
             Apparaît au {direction(item.azimutDebut)}, disparaît au{" "}
             {direction(item.azimutFin)} · hauteur max {Math.round(item.hauteurMax)}°
           </Text>
-          <Pressable
-            onPress={() => partagerPassage(item, lieu?.nom ?? null)}
-            style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}
-          >
-            <Ionicons
-              name="share-outline"
-              size={18}
-              color={modeNuit ? couleurs.texte : couleurs.accent}
-            />
-            <Text style={{ color: modeNuit ? couleurs.texte : couleurs.accent, fontWeight: "bold" }}>
-              Partager ce passage
-            </Text>
-          </Pressable>
         </View>
       )}
     />
