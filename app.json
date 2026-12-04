@@ -37,7 +37,13 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "L'appli utilise ta position pour calculer quand l'ISS passe au-dessus de toi et si le ciel est dégagé."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
