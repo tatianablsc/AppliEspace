@@ -6,9 +6,11 @@ import {
   Text,
   View,
 } from "react-native";
+import { getCatalogue } from "../api/catalogue";
 import { getTleIss } from "../api/iss";
 import { getMaPosition, Lieu } from "../api/localisation";
 import { getNuages } from "../api/meteo";
+import { calculerCeSoir, CeSoir, ObjetAReperer } from "../astro/ceSoir";
 import { calculerPassages, creerSatellite, direction, Passage } from "../astro/passages";
 import { evaluerSoiree, Soiree } from "../astro/soiree";
 import Bouton from "../composants/Bouton";
@@ -26,6 +28,7 @@ export default function Ciel() {
   const [lieu, setLieu] = useState<Lieu | null>(null);
   const [soiree, setSoiree] = useState<Soiree | null>(null);
   const [passageCeSoir, setPassageCeSoir] = useState<Passage | null>(null);
+  const [ceSoir, setCeSoir] = useState<CeSoir | null>(null);
   const [chargement, setChargement] = useState(true);
   const [actualisation, setActualisation] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -37,7 +40,21 @@ export default function Ciel() {
       setLieu(maPosition);
 
       const nuages = await getNuages(maPosition.latitude, maPosition.longitude);
-      setSoiree(evaluerSoiree(nuages, maPosition.latitude, maPosition.longitude));
+      const evaluation = evaluerSoiree(nuages, maPosition.latitude, maPosition.longitude);
+      setSoiree(evaluation);
+
+      // Ce qu'on verra au meilleur moment de la nuit (ou maintenant s'il fait
+      // déjà nuit noire).
+      try {
+        const catalogue = await getCatalogue();
+        const heure =
+          evaluation.meilleureHeure && evaluation.meilleureHeure.getTime() > Date.now()
+            ? evaluation.meilleureHeure
+            : new Date();
+        setCeSoir(calculerCeSoir(catalogue, maPosition.latitude, maPosition.longitude, heure));
+      } catch {
+        setCeSoir(null);
+      }
 
       // Le prochain passage visible de l'ISS dans les 24 h, s'il y en a un.
       try {
@@ -160,6 +177,20 @@ export default function Ciel() {
         </Text>
       </View>
 
+      {ceSoir && (
+        <>
+          <Text style={{ color: couleurs.texte, fontSize: 18, fontWeight: "bold", marginTop: 8 }}>
+            Ce soir dans le ciel
+          </Text>
+          <Text style={{ color: couleurs.texteSecondaire, marginTop: -8 }}>
+            Vers {formaterHeure(ceSoir.heure)}
+          </Text>
+          <ListeObjets titre="Planètes" objets={ceSoir.planetes} vide="Aucune planète visible" />
+          <ListeObjets titre="Constellations les plus hautes" objets={ceSoir.constellations} />
+          <ListeObjets titre="Étoiles brillantes à repérer" objets={ceSoir.etoiles} />
+        </>
+      )}
+
       <View style={carte}>
         <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>ISS</Text>
         {passageCeSoir ? (
@@ -179,5 +210,39 @@ export default function Ciel() {
         )}
       </View>
     </ScrollView>
+  );
+}
+
+function ListeObjets({
+  titre,
+  objets,
+  vide,
+}: {
+  titre: string;
+  objets: ObjetAReperer[];
+  vide?: string;
+}) {
+  const { couleurs } = useModeNuit();
+  if (objets.length === 0 && !vide) return null;
+
+  return (
+    <View style={{ backgroundColor: couleurs.carte, borderRadius: 12, padding: 16, gap: 8 }}>
+      <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>{titre}</Text>
+      {objets.length === 0 ? (
+        <Text style={{ color: couleurs.texteSecondaire }}>{vide}</Text>
+      ) : (
+        objets.map((objet) => (
+          <View
+            key={objet.nom}
+            style={{ flexDirection: "row", justifyContent: "space-between" }}
+          >
+            <Text style={{ color: couleurs.texte }}>{objet.nom}</Text>
+            <Text style={{ color: couleurs.texteSecondaire }}>
+              {objet.cote} · {objet.hauteur}°
+            </Text>
+          </View>
+        ))
+      )}
+    </View>
   );
 }
