@@ -2,7 +2,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Linking,
   Pressable,
   ScrollView,
@@ -10,9 +9,13 @@ import {
   View,
 } from "react-native";
 import { getPhotoDuJour, PhotoDuJour } from "../../api/nasa";
+import Bouton from "../../composants/Bouton";
+import ImageEspace from "../../composants/ImageEspace";
+import { useModeNuit } from "../../theme/ModeNuit";
 
 export default function Detail() {
   const { date } = useLocalSearchParams<{ date: string }>();
+  const { modeNuit, couleurs } = useModeNuit();
   const [photo, setPhoto] = useState<PhotoDuJour | null>(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -37,7 +40,7 @@ export default function Detail() {
   if (chargement) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={couleurs.texte} />
       </View>
     );
   }
@@ -53,18 +56,10 @@ export default function Detail() {
           gap: 16,
         }}
       >
-        <Text style={{ textAlign: "center" }}>{erreur}</Text>
-        <Pressable
-          onPress={charger}
-          style={{
-            backgroundColor: "#007AFF",
-            paddingVertical: 12,
-            paddingHorizontal: 24,
-            borderRadius: 8,
-          }}
-        >
-          <Text style={{ color: "white", fontWeight: "bold" }}>Réessayer</Text>
-        </Pressable>
+        <Text style={{ textAlign: "center", color: couleurs.texte }}>
+          {erreur}
+        </Text>
+        <Bouton titre="Réessayer" onPress={charger} />
       </View>
     );
   }
@@ -74,22 +69,31 @@ export default function Detail() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ padding: 16, gap: 12 }}
     >
-      <Image
-        source={{ uri: photo.url }}
+      <ImageEspace
+        uri={photo.url}
         style={{ width: "100%", aspectRatio: 1, borderRadius: 12 }}
         resizeMode="contain"
       />
       {photo.media_type === "video" && (
-        <Text style={{ color: "gray" }}>
+        <Text style={{ color: couleurs.texteSecondaire }}>
           Ce jour-là, la NASA a publié une vidéo. L'image ci-dessus en est un
           extrait.
         </Text>
       )}
-      <Text style={{ fontSize: 22, fontWeight: "bold" }}>{photo.title}</Text>
-      <Text style={{ color: "gray" }}>{photo.date}</Text>
-      <Text style={{ lineHeight: 22 }}>{photo.explanation}</Text>
+      <Text style={{ fontSize: 22, fontWeight: "bold", color: couleurs.texte }}>
+        {photo.title}
+      </Text>
+      <Text style={{ color: couleurs.texteSecondaire }}>{photo.date}</Text>
+      <Text style={{ lineHeight: 22, color: couleurs.texte }}>
+        {photo.explanation}
+      </Text>
       <Pressable onPress={() => Linking.openURL(photo.lien)}>
-        <Text style={{ color: "#007AFF", fontWeight: "bold" }}>
+        <Text
+          style={{
+            color: modeNuit ? couleurs.texte : couleurs.accent,
+            fontWeight: "bold",
+          }}
+        >
           Voir l'article sur le site de la NASA
         </Text>
       </Pressable>

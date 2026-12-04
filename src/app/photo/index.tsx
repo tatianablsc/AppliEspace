@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Platform,
   Pressable,
   Text,
   View,
 } from "react-native";
 import { getPhotosRecentes, PhotoDuJour } from "../../api/nasa";
+import Bouton from "../../composants/Bouton";
+import ImageEspace from "../../composants/ImageEspace";
+import { useModeNuit } from "../../theme/ModeNuit";
 
 const PREMIER_JOUR = new Date(1995, 5, 16);
 
@@ -26,6 +28,7 @@ function ouvrirDetail(date: string) {
 }
 
 export default function Galerie() {
+  const { modeNuit, couleurs } = useModeNuit();
   const [photos, setPhotos] = useState<PhotoDuJour[]>([]);
   const [page, setPage] = useState(0);
   const [chargement, setChargement] = useState(false);
@@ -66,20 +69,11 @@ export default function Galerie() {
       contentContainerStyle={{ padding: 16, gap: 20 }}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Pressable
+          <Bouton
+            titre={afficherCalendrier ? "Fermer le calendrier" : "Aller à une date"}
             onPress={() => setAfficherCalendrier(!afficherCalendrier)}
-            style={{
-              backgroundColor: "#007AFF",
-              paddingVertical: 10,
-              paddingHorizontal: 16,
-              borderRadius: 8,
-              alignSelf: "flex-start",
-            }}
-          >
-            <Text style={{ color: "white", fontWeight: "bold" }}>
-              {afficherCalendrier ? "Fermer le calendrier" : "Aller à une date"}
-            </Text>
-          </Pressable>
+            style={{ alignSelf: "flex-start" }}
+          />
           {afficherCalendrier && (
             <DateTimePicker
               value={new Date()}
@@ -87,6 +81,7 @@ export default function Galerie() {
               display={Platform.OS === "ios" ? "inline" : "default"}
               minimumDate={PREMIER_JOUR}
               maximumDate={new Date()}
+              themeVariant={modeNuit ? "dark" : undefined}
               onChange={(evenement, dateChoisie) => {
                 setAfficherCalendrier(false);
                 if (evenement.type === "set" && dateChoisie) {
@@ -99,14 +94,21 @@ export default function Galerie() {
       }
       renderItem={({ item }) => (
         <Pressable onPress={() => ouvrirDetail(item.date)}>
-          <Image
-            source={{ uri: item.url }}
+          <ImageEspace
+            uri={item.url}
             style={{ width: "100%", aspectRatio: 1, borderRadius: 12 }}
           />
-          <Text style={{ fontSize: 18, fontWeight: "bold", marginTop: 8 }}>
+          <Text
+            style={{
+              fontSize: 18,
+              fontWeight: "bold",
+              marginTop: 8,
+              color: couleurs.texte,
+            }}
+          >
             {item.title}
           </Text>
-          <Text style={{ color: "gray" }}>{item.date}</Text>
+          <Text style={{ color: couleurs.texteSecondaire }}>{item.date}</Text>
         </Pressable>
       )}
       onEndReached={() => {
@@ -115,23 +117,15 @@ export default function Galerie() {
       onEndReachedThreshold={0.5}
       ListFooterComponent={
         <View style={{ paddingVertical: 16, alignItems: "center", gap: 12 }}>
-          {chargement && <ActivityIndicator size="large" />}
+          {chargement && (
+            <ActivityIndicator size="large" color={couleurs.texte} />
+          )}
           {erreur && (
             <>
-              <Text style={{ textAlign: "center" }}>{erreur}</Text>
-              <Pressable
-                onPress={chargerPageSuivante}
-                style={{
-                  backgroundColor: "#007AFF",
-                  paddingVertical: 12,
-                  paddingHorizontal: 24,
-                  borderRadius: 8,
-                }}
-              >
-                <Text style={{ color: "white", fontWeight: "bold" }}>
-                  Réessayer
-                </Text>
-              </Pressable>
+              <Text style={{ textAlign: "center", color: couleurs.texte }}>
+                {erreur}
+              </Text>
+              <Bouton titre="Réessayer" onPress={chargerPageSuivante} />
             </>
           )}
         </View>
