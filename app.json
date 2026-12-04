@@ -43,6 +43,25 @@
         {
           "locationWhenInUsePermission": "L'appli utilise ta position pour calculer quand l'ISS passe au-dessus de toi et si le ciel est dégagé."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "La caméra sert à afficher le ciel dans le viseur, avec les étoiles et les constellations par-dessus.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Les capteurs du téléphone servent à savoir vers quelle partie du ciel tu pointes."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Tes contacts servent à choisir à qui envoyer un passage de l'ISS, avec son prénom dans le message."
+        }
       ]
     ],
     "experiments": {
