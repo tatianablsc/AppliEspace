@@ -46,6 +46,47 @@ function projeter(
   };
 }
 
+// Dessine un trait entre deux points de l'écran : une View très fine,
+// tournée de l'angle qui va de p1 à p2.
+function segment(
+  cle: string,
+  p1: Point,
+  p2: Point,
+  couleur: string,
+  epaisseur = 1,
+  opacite = 1
+) {
+  const longueur = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+  const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+  return (
+    <View
+      key={cle}
+      style={{
+        position: "absolute",
+        left: (p1.x + p2.x) / 2 - longueur / 2,
+        top: (p1.y + p2.y) / 2 - epaisseur / 2,
+        width: longueur,
+        height: epaisseur,
+        backgroundColor: couleur,
+        opacity: opacite,
+        transform: [{ rotate: `${angle}rad` }],
+      }}
+    />
+  );
+}
+
+// Les quatre points cardinaux, posés sur l'horizon (hauteur 0).
+const CARDINAUX: { nom: string; direction: Direction }[] = [
+  { nom: "N", direction: { e: 0, n: 1, h: 0 } },
+  { nom: "E", direction: { e: 1, n: 0, h: 0 } },
+  { nom: "S", direction: { e: 0, n: -1, h: 0 } },
+  { nom: "O", direction: { e: -1, n: 0, h: 0 } },
+];
+
+// Ce qui est sous l'horizon est caché par la Terre : on l'affiche
+// quand même, mais très pâle, pour savoir ce qui va se lever.
+const OPACITE_SOUS_HORIZON = 0.25;
+
 function taille(objet: ObjetCiel): number {
   if (objet.type === "planete") return 10;
   return Math.max(2, 8 - objet.magnitude * 1.3);
@@ -76,22 +117,47 @@ export default function CarteCiel({
     const p2 = projeter(ligne.a, repere, correction, focale, cx, cy);
     if (!p1 || !p2 || (!dansEcran(p1) && !dansEcran(p2))) continue;
 
-    const longueur = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-    if (longueur > largeur * 2) continue;
-    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > largeur * 2) continue;
+    const sousHorizon = ligne.de.h < 0 || ligne.a.h < 0;
     lignes.push(
-      <View
-        key={`l${i}`}
+      segment(`l${i}`, p1, p2, couleurLigne, 1, sousHorizon ? OPACITE_SOUS_HORIZON : 1)
+    );
+  }
+
+  // Ligne d'horizon : on prend un point tous les 5° tout autour de
+  // l'observateur, à hauteur 0, et on relie les points voisins.
+  const couleurHorizon = modeNuit ? "rgba(255,80,80,0.8)" : "rgba(255,190,120,0.85)";
+  const horizon = [];
+  for (let az = 0; az < 360; az += 5) {
+    const a1 = az * (Math.PI / 180);
+    const a2 = (az + 5) * (Math.PI / 180);
+    const p1 = projeter({ e: Math.sin(a1), n: Math.cos(a1), h: 0 }, repere, correction, focale, cx, cy);
+    const p2 = projeter({ e: Math.sin(a2), n: Math.cos(a2), h: 0 }, repere, correction, focale, cx, cy);
+    if (!p1 || !p2 || (!dansEcran(p1) && !dansEcran(p2))) continue;
+    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > largeur * 2) continue;
+    horizon.push(segment(`h${az}`, p1, p2, couleurHorizon, 2));
+  }
+
+  const cardinaux = [];
+  for (const c of CARDINAUX) {
+    const p = projeter(c.direction, repere, correction, focale, cx, cy);
+    if (!p || !dansEcran(p)) continue;
+    cardinaux.push(
+      <Text
+        key={`k${c.nom}`}
         style={{
           position: "absolute",
-          left: (p1.x + p2.x) / 2 - longueur / 2,
-          top: (p1.y + p2.y) / 2,
-          width: longueur,
-          height: 1,
-          backgroundColor: couleurLigne,
-          transform: [{ rotate: `${angle}rad` }],
+          left: p.x - 15,
+          top: p.y + 4,
+          width: 30,
+          textAlign: "center",
+          color: couleurHorizon,
+          fontSize: 16,
+          fontWeight: "bold",
         }}
-      />
+      >
+        {c.nom}
+      </Text>
     );
   }
 
@@ -117,7 +183,12 @@ export default function CarteCiel({
       <View
         key={objet.id}
         pointerEvents="none"
-        style={{ position: "absolute", left: p.x - t / 2, top: p.y - t / 2 }}
+        style={{
+          position: "absolute",
+          left: p.x - t / 2,
+          top: p.y - t / 2,
+          opacity: objet.hauteur < 0 ? OPACITE_SOUS_HORIZON : 1,
+        }}
       >
         <View
           style={{
@@ -171,9 +242,11 @@ export default function CarteCiel({
           fontSize: 12,
           fontStyle: "italic",
           letterSpacing: 1,
+          opacity: c.hauteur < 0 ? 0.4 : 1,
         }}
       >
         {c.nom.toUpperCase()}
+        {c.hauteur < 0 ? "\n(sous l'horizon)" : ""}
       </Text>
     );
   }
@@ -182,6 +255,8 @@ export default function CarteCiel({
 
   return (
     <View pointerEvents="none" style={{ position: "absolute", width: largeur, height: hauteur }}>
+      {horizon}
+      {cardinaux}
       {lignes}
       {noms}
       {objets}
@@ -225,7 +300,9 @@ export default function CarteCiel({
                 ? "Planète"
                 : `Étoile · magnitude ${plusProche.magnitude.toFixed(1)}`}
               {" · "}
-              {Math.round(plusProche.hauteur)}° au-dessus de l'horizon
+              {plusProche.hauteur >= 0
+                ? `${Math.round(plusProche.hauteur)}° au-dessus de l'horizon`
+                : `${Math.round(-plusProche.hauteur)}° sous l'horizon (pas visible)`}
             </Text>
           )}
           {constellationCentre && (
