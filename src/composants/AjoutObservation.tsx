@@ -1,11 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { getMaPosition } from "../api/localisation";
 import { ajouterObservation, Categorie } from "../api/observations";
 import { useCompte } from "../compte/Compte";
+import { ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
-import Bouton from "./Bouton";
+import { Bouton, Carte, Champ, Texte } from "./ui";
 
 type Props = {
   categorie: Categorie;
@@ -15,7 +15,7 @@ type Props = {
 // Bouton « Je l'ai observé » : ajoute une ligne dans le carnet
 // d'observation, avec une note facultative et la position GPS.
 export default function AjoutObservation({ categorie, objet }: Props) {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { session } = useCompte();
   const [ouvert, setOuvert] = useState(false);
   const [note, setNote] = useState("");
@@ -28,8 +28,6 @@ export default function AjoutObservation({ categorie, objet }: Props) {
     setNote("");
     setMessage(null);
   }, [objet]);
-
-  const couleur = modeNuit ? couleurs.texte : "#34C759";
 
   async function enregistrer() {
     setEnvoi(true);
@@ -60,56 +58,42 @@ export default function AjoutObservation({ categorie, objet }: Props) {
 
   if (!session) {
     return (
-      <Text style={{ color: couleurs.texteSecondaire }}>
+      <Texte variante="petit" style={{ width: "100%" }}>
         Connecte-toi pour noter tes observations dans ton carnet (icône de profil en haut à gauche).
-      </Text>
+      </Texte>
     );
   }
 
   return (
-    <View style={{ gap: 10 }}>
+    // Quand le formulaire est ouvert, il prend toute la largeur.
+    <View style={{ gap: ESPACES.s, width: ouvert || message ? "100%" : undefined }}>
       {!ouvert ? (
-        <Pressable
+        <Bouton
+          titre="Je l'ai observée"
+          icone="checkmark-circle-outline"
+          variante="secondaire"
           onPress={() => setOuvert(true)}
-          style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}
-        >
-          <Ionicons name="checkmark-circle-outline" size={26} color={couleur} />
-          <Text style={{ color: couleur, fontWeight: "bold" }}>Je l'ai observée</Text>
-        </Pressable>
+        />
       ) : (
-        <View style={{ gap: 10, backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
-          <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>
-            Ajouter {objet} à ton carnet
-          </Text>
-          <TextInput
+        <Carte>
+          <Texte variante="gras">Ajouter {objet} à ton carnet</Texte>
+          <Champ
             value={note}
             onChangeText={setNote}
             placeholder="Une note ? (facultatif) : météo, avec qui, ce que tu as vu..."
-            placeholderTextColor={couleurs.texteSecondaire}
             multiline
-            style={{
-              color: couleurs.texte,
-              borderColor: couleurs.bordure,
-              borderWidth: 1,
-              borderRadius: 8,
-              padding: 10,
-              minHeight: 70,
-              textAlignVertical: "top",
-            }}
           />
-          {envoi ? (
-            <ActivityIndicator color={couleurs.texte} />
-          ) : (
-            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <Bouton titre="Enregistrer" onPress={enregistrer} />
-              <Pressable onPress={() => setOuvert(false)}>
-                <Text style={{ color: couleurs.texteSecondaire }}>Annuler</Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
+          <View style={{ flexDirection: "row", gap: ESPACES.s, alignItems: "center" }}>
+            <Bouton titre="Enregistrer" onPress={enregistrer} chargement={envoi} />
+            <Bouton titre="Annuler" variante="discret" onPress={() => setOuvert(false)} />
+          </View>
+        </Carte>
       )}
-      {message && <Text style={{ color: couleurs.texteSecondaire }}>{message}</Text>}
+      {message && (
+        <Texte variante="petit" couleur={couleurs.positif}>
+          {message}
+        </Texte>
+      )}
     </View>
   );
 }

@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Modal, ScrollView, View } from "react-native";
 import { NomConstellation } from "../astro/ciel";
 import { direction } from "../astro/passages";
 import { periodeObservation } from "../astro/saison";
 import { TEXTES_CONSTELLATIONS } from "../data/constellations";
 import { CREDIT_PHOTO, urlPhotoConstellation } from "../data/photosConstellations";
+import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 import BoutonEnvoyer from "../partage/BoutonEnvoyer";
 import AjoutObservation from "./AjoutObservation";
 import ImageEspace from "./ImageEspace";
+import { Carte, EnteteFenetre, Texte } from "./ui";
 
 // Transforme la position actuelle en phrase :
 // « 35° au-dessus de l'horizon, vers le sud-est ».
@@ -32,8 +33,7 @@ type Props = {
 };
 
 export default function FicheConstellation({ constellation, latitude, onFermer }: Props) {
-  const { couleurs, modeNuit } = useModeNuit();
-  const marges = useSafeAreaInsets();
+  const { couleurs } = useModeNuit();
   // Passe à true si la photo ne se charge pas (pas d'Internet, adresse
   // introuvable) : on cache alors la rubrique photo.
   const [photoIndisponible, setPhotoIndisponible] = useState(false);
@@ -48,18 +48,17 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
   // on les remplace par des espaces normales.
   const nom = constellation?.nom.replace(/\s+/g, " ") ?? "";
 
-  const couleurTitre = modeNuit ? couleurs.texte : "#AF52DE";
   const photo = constellation ? urlPhotoConstellation(constellation.id) : null;
 
-  // Une rubrique de la fiche : un petit titre coloré et un paragraphe.
+  // Une rubrique de la fiche : une petite étiquette colorée et un paragraphe.
   function rubrique(titre: string, contenu: string) {
     return (
-      <View style={{ gap: 4, backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
-        <Text style={{ color: couleurTitre, fontWeight: "bold", fontSize: 13, letterSpacing: 0.5 }}>
-          {titre.toUpperCase()}
-        </Text>
-        <Text style={{ color: couleurs.texte, lineHeight: 22 }}>{contenu}</Text>
-      </View>
+      <Carte style={{ gap: ESPACES.xs }}>
+        <Texte variante="etiquette" couleur={couleurs.lavande}>
+          {titre}
+        </Texte>
+        <Texte>{contenu}</Texte>
+      </Carte>
     );
   }
 
@@ -71,38 +70,17 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
       onRequestClose={onFermer}
     >
       <View style={{ flex: 1, backgroundColor: couleurs.fond }}>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            paddingHorizontal: 16,
-            paddingTop: Platform.OS === "ios" ? 16 : marges.top + 8,
-            paddingBottom: 8,
-            borderBottomWidth: 1,
-            borderBottomColor: couleurs.bordure,
-          }}
-        >
-          <Text style={{ color: couleurs.texte, fontSize: 17, fontWeight: "bold" }}>
-            Constellation
-          </Text>
-          <Pressable onPress={onFermer} hitSlop={10} accessibilityLabel="Fermer">
-            <Text style={{ color: modeNuit ? couleurs.texte : couleurs.accent, fontSize: 17 }}>
-              Fermer
-            </Text>
-          </Pressable>
-        </View>
+        <EnteteFenetre titre="Constellation" onFermer={onFermer} />
 
         {constellation && (
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
-            <Text style={{ color: couleurs.texte, fontSize: 28, fontWeight: "bold" }}>{nom}</Text>
-            {texte && (
-              <Text style={{ color: couleurs.texteSecondaire, fontSize: 16 }}>
-                {texte.represente}
-              </Text>
-            )}
+          <ScrollView contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.m, paddingBottom: ESPACES.l * 2 }}>
+            <View style={{ gap: ESPACES.xs }}>
+              <Texte variante="grandTitre">{nom}</Texte>
+              {texte && <Texte secondaire>{texte.represente}</Texte>}
+            </View>
 
-            <AjoutObservation categorie="constellation" objet={nom} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: ESPACES.s }}>
+              <AjoutObservation categorie="constellation" objet={nom} />
             <BoutonEnvoyer
               type="constellation"
               donnees={{ id: constellation.id, nom }}
@@ -111,6 +89,7 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
                 `Coucou${prenom ? ` ${prenom}` : ""} ! Ce soir, essaie de trouver la constellation ${nom} dans le ciel. Ouvre sa fiche dans l'appli pour savoir où regarder.`
               }
             />
+            </View>
 
             {rubrique("En ce moment", decrirePosition(constellation))}
             {rubrique(
@@ -126,34 +105,34 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
                 {rubrique("Sa légende", texte.legende)}
               </>
             ) : (
-              <Text style={{ color: couleurs.texteSecondaire }}>
-                Pas encore de description pour cette constellation.
-              </Text>
+              <Texte secondaire>Pas encore de description pour cette constellation.</Texte>
             )}
 
             {photo && !photoIndisponible && (
-              <View style={{ gap: 8, backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
-                <Text style={{ color: couleurTitre, fontWeight: "bold", fontSize: 13, letterSpacing: 0.5 }}>
-                  EN PHOTO
-                </Text>
+              <Carte>
+                <Texte variante="etiquette" couleur={couleurs.lavande}>
+                  En photo
+                </Texte>
                 <ImageEspace
                   uri={photo}
-                  style={{ width: "100%", aspectRatio: 1, borderRadius: 8 }}
+                  style={{ width: "100%", aspectRatio: 1, borderRadius: ARRONDIS.bouton }}
                   resizeMode="cover"
                   onError={() => setPhotoIndisponible(true)}
                 />
-                <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+                <Texte variante="petit">
                   Les traits et les noms ont été ajoutés sur la photo pour reconnaître la
                   constellation.
-                </Text>
-                <Text style={{ color: couleurs.texteSecondaire, fontSize: 11 }}>{CREDIT_PHOTO}</Text>
-              </View>
+                </Texte>
+                <Texte variante="petit" couleur={couleurs.texteDiscret}>
+                  {CREDIT_PHOTO}
+                </Texte>
+              </Carte>
             )}
 
-            <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+            <Texte variante="petit" couleur={couleurs.texteDiscret}>
               Code officiel : {constellation.id}. La liste des 88 constellations a été fixée
               en 1922 par l'Union astronomique internationale, et leurs frontières en 1930.
-            </Text>
+            </Texte>
           </ScrollView>
         )}
       </View>
