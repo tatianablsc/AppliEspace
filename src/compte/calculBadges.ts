@@ -32,6 +32,12 @@ function objetsDe(observations: Observation[], categorie: Observation["categorie
   return observations.filter((o) => o.categorie === categorie).map((o) => o.objet);
 }
 
+// Les moments spéciaux sont enregistrés dans le carnet avec ces noms-là,
+// pour que les badges puissent les retrouver.
+export const OBJET_VOEU = "Étoile filante"; // un vœu fait sur une étoile filante
+export const OBJET_REGARD = "Regards croisés"; // même cible qu'un ami, au même moment
+export const NOTE_TRESOR = "Message caché"; // début de la note d'un message trouvé
+
 export type Statistiques = {
   total: number;
   constellations: number; // constellations différentes
@@ -142,6 +148,33 @@ export const BADGES: Badge[] = [
       (["iss", "planete", "etoile", "constellation"] as const).filter((c) =>
         obs.some((o) => o.categorie === c)
       ).length,
+  },
+  {
+    id: "voeu",
+    titre: "Fais un vœu",
+    description: "Faire un vœu sur une étoile filante.",
+    icone: "sparkles-outline",
+    couleur: "attention",
+    objectif: 1,
+    progression: (obs) => obs.filter((o) => o.objet === OBJET_VOEU).length,
+  },
+  {
+    id: "regards",
+    titre: "Regards croisés",
+    description: "Regarder la même étoile qu'un ami, au même moment.",
+    icone: "eye",
+    couleur: "lavande",
+    objectif: 1,
+    progression: (obs) => obs.filter((o) => o.objet === OBJET_REGARD).length,
+  },
+  {
+    id: "tresor",
+    titre: "Message dans les étoiles",
+    description: "Trouver un message caché dans une constellation.",
+    icone: "mail-open",
+    couleur: "rose",
+    objectif: 1,
+    progression: (obs) => obs.filter((o) => o.note?.startsWith(NOTE_TRESOR)).length,
   },
   {
     id: "astronome",

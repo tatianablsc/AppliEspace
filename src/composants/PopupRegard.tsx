@@ -1,3 +1,5 @@
+import { ajouterObservation } from "../api/observations";
+import { OBJET_REGARD } from "../compte/calculBadges";
 import { useMessagesNonLus } from "../notifications/EcouteMessages";
 import { useModeNuit } from "../theme/ModeNuit";
 import FenetreSurprise from "./FenetreSurprise";
@@ -13,6 +15,16 @@ export default function PopupRegard() {
   const regard = nonLus.find((m) => m.type === "regard") ?? null;
   const nom = (regard?.donnees as { nom?: string } | null)?.nom ?? "la même chose";
 
+  // En fermant la fenêtre : le message est marqué comme lu (la fenêtre ne
+  // revient pas) et le moment est gardé dans le carnet (badge « Regards croisés »).
+  function fermer() {
+    if (!regard) return;
+    marquerLu(regard.id);
+    ajouterObservation({ categorie: "autre", objet: OBJET_REGARD, note: `Avec ${regard.expediteur} : ${nom}` }).catch(
+      () => {}
+    );
+  }
+
   return (
     <FenetreSurprise
       visible={regard !== null}
@@ -20,10 +32,9 @@ export default function PopupRegard() {
       couleur={couleurs.lavande}
       titre="Regards croisés !"
       texte={regard ? `${regard.expediteur} et toi regardiez ${nom} au même moment.` : undefined}
-      // Fermer la fenêtre marque le message comme lu : elle ne revient pas.
-      onFermer={() => regard && marquerLu(regard.id)}
+      onFermer={fermer}
     >
-      <Bouton titre="Trop bien" onPress={() => regard && marquerLu(regard.id)} large />
+      <Bouton titre="Trop bien" onPress={fermer} large />
     </FenetreSurprise>
   );
 }
