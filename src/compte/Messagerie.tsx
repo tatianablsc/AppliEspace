@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ReactElement, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
-import { listerMessages, marquerOuvert, Message } from "../api/messages";
+import { listerMessages, Message } from "../api/messages";
 import Bouton from "../composants/Bouton";
 import ImageEspace from "../composants/ImageEspace";
 import MessageVerrouille from "../composants/MessageVerrouille";
 import { formaterHeure, formaterJour } from "../partage/partagerPassage";
-import { annulerNotificationIss } from "../notifications/notifications";
+import { useMessagesNonLus } from "../notifications/EcouteMessages";
 import { usePassagesIss } from "../partage/usePassagesIss";
 import { useModeNuit } from "../theme/ModeNuit";
 import { useCompte } from "./Compte";
@@ -25,6 +25,7 @@ function formaterDate(iso: string): string {
 export default function Messagerie({ entete }: { entete: ReactElement }) {
   const { couleurs, modeNuit } = useModeNuit();
   const { session } = useCompte();
+  const { marquerLu } = useMessagesNonLus();
   const [messages, setMessages] = useState<Message[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -60,7 +61,8 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
   function marquer(m: Message) {
     const maintenant = new Date().toISOString();
     setMessages((liste) => liste.map((x) => (x.id === m.id ? { ...x, ouvert_le: maintenant } : x)));
-    marquerOuvert(m.id).catch(() => {});
+    // Met aussi à jour l'enveloppe et prévient Supabase.
+    marquerLu(m.id);
   }
 
   // En touchant un message non lu, on le marque comme ouvert. Un message
@@ -73,10 +75,7 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
   // Bouton du message verrouillé : on vérifie une dernière fois que l'ISS
   // passe bien en ce moment avant d'ouvrir.
   function ouvrirSousIss(m: Message) {
-    if (iss.enCours) {
-      marquer(m);
-      annulerNotificationIss(m.id);
-    }
+    if (iss.enCours) marquer(m);
   }
 
   const rose = modeNuit ? couleurs.texte : "#FF2D55";
