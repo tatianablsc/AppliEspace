@@ -1,23 +1,16 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { getPhotoDuJour, PhotoDuJour } from "../../api/nasa";
-import Bouton from "../../composants/Bouton";
+import { dateEnFrancais } from "../../composants/CartePhoto";
+import { Bouton, Chargement, EtatVide, Texte } from "../../composants/ui";
 import BoutonFavori from "../../composants/BoutonFavori";
 import BoutonEnvoyer from "../../partage/BoutonEnvoyer";
 import ImageEspace from "../../composants/ImageEspace";
-import { useModeNuit } from "../../theme/ModeNuit";
+import { ARRONDIS, ESPACES } from "../../theme/design";
 
 export default function Detail() {
   const { date } = useLocalSearchParams<{ date: string }>();
-  const { modeNuit, couleurs } = useModeNuit();
   const [photo, setPhoto] = useState<PhotoDuJour | null>(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -40,28 +33,18 @@ export default function Detail() {
   }, [date]);
 
   if (chargement) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color={couleurs.texte} />
-      </View>
-    );
+    return <Chargement />;
   }
 
   if (erreur || !photo) {
     return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 24,
-          gap: 16,
-        }}
-      >
-        <Text style={{ textAlign: "center", color: couleurs.texte }}>
-          {erreur}
-        </Text>
-        <Bouton titre="Réessayer" onPress={charger} />
+      <View style={{ flex: 1, justifyContent: "center", padding: ESPACES.l }}>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de charger la photo"
+          texte={erreur ?? undefined}
+          action={{ titre: "Réessayer", onPress: charger }}
+        />
       </View>
     );
   }
@@ -69,45 +52,45 @@ export default function Detail() {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.m, paddingBottom: ESPACES.l * 2 }}
     >
       <ImageEspace
         uri={photo.url}
-        style={{ width: "100%", aspectRatio: 1, borderRadius: 12 }}
+        style={{ width: "100%", aspectRatio: 1, borderRadius: ARRONDIS.carte }}
         resizeMode="contain"
       />
       {photo.media_type === "video" && (
-        <Text style={{ color: couleurs.texteSecondaire }}>
-          Ce jour-là, la NASA a publié une vidéo. L'image ci-dessus en est un
-          extrait.
-        </Text>
+        <Texte variante="petit">
+          Ce jour-là, la NASA a publié une vidéo. L'image ci-dessus en est un extrait.
+        </Texte>
       )}
-      <Text style={{ fontSize: 22, fontWeight: "bold", color: couleurs.texte }}>
-        {photo.title}
-      </Text>
-      <Text style={{ color: couleurs.texteSecondaire }}>{photo.date}</Text>
-      <BoutonFavori photo={photo} />
-      <BoutonEnvoyer
-        type="photo"
-        donnees={{ date: photo.date, titre: photo.title, url: photo.url }}
-        apercu={`Photo de la NASA : ${photo.title}`}
-        texte={(prenom) =>
-          `Coucou${prenom ? ` ${prenom}` : ""} ! Regarde cette photo de la NASA : « ${photo.title} » (${photo.date}).`
-        }
+
+      <View style={{ gap: ESPACES.xs }}>
+        <Texte variante="etiquette">{dateEnFrancais(photo.date)}</Texte>
+        <Texte variante="grandTitre">{photo.title}</Texte>
+      </View>
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: ESPACES.s }}>
+        <BoutonFavori photo={photo} />
+        <BoutonEnvoyer
+          type="photo"
+          donnees={{ date: photo.date, titre: photo.title, url: photo.url }}
+          apercu={`Photo de la NASA : ${photo.title}`}
+          texte={(prenom) =>
+            `Coucou${prenom ? ` ${prenom}` : ""} ! Regarde cette photo de la NASA : « ${photo.title} » (${photo.date}).`
+          }
+        />
+      </View>
+
+      <Texte style={{ lineHeight: 23 }}>{photo.explanation}</Texte>
+
+      <Bouton
+        titre="Voir l'article sur le site de la NASA"
+        icone="open-outline"
+        variante="discret"
+        onPress={() => Linking.openURL(photo.lien)}
+        style={{ paddingHorizontal: 0 }}
       />
-      <Text style={{ lineHeight: 22, color: couleurs.texte }}>
-        {photo.explanation}
-      </Text>
-      <Pressable onPress={() => Linking.openURL(photo.lien)}>
-        <Text
-          style={{
-            color: modeNuit ? couleurs.texte : couleurs.accent,
-            fontWeight: "bold",
-          }}
-        >
-          Voir l'article sur le site de la NASA
-        </Text>
-      </Pressable>
     </ScrollView>
   );
 }
