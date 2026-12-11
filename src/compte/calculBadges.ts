@@ -1,3 +1,4 @@
+import { Couleurs } from "../theme/ModeNuit";
 import { Ionicons } from "@expo/vector-icons";
 import { Observation } from "../api/observations";
 
@@ -57,7 +58,7 @@ export type Badge = {
   titre: string;
   description: string;
   icone: keyof typeof Ionicons.glyphMap;
-  couleur: string;
+  couleur: keyof Couleurs; // une des couleurs du thème
   objectif: number; // valeur à atteindre
   // Calcule où en est l'utilisateur (le badge est obtenu quand on atteint l'objectif).
   progression: (observations: Observation[]) => number;
@@ -69,7 +70,7 @@ export const BADGES: Badge[] = [
     titre: "Premier regard",
     description: "Noter sa toute première observation.",
     icone: "sparkles",
-    couleur: "#FF2D55",
+    couleur: "rose",
     objectif: 1,
     progression: (obs) => obs.length,
   },
@@ -78,7 +79,7 @@ export const BADGES: Badge[] = [
     titre: "Chasseuse d'ISS",
     description: "Voir passer la Station spatiale internationale.",
     icone: "rocket",
-    couleur: "#FF9500",
+    couleur: "attention",
     objectif: 1,
     progression: (obs) => objetsDe(obs, "iss").length,
   },
@@ -87,7 +88,7 @@ export const BADGES: Badge[] = [
     titre: "Tour du système solaire",
     description: "Observer 5 planètes différentes.",
     icone: "planet",
-    couleur: "#AF52DE",
+    couleur: "lavande",
     objectif: 5,
     progression: (obs) => compterDifferents(objetsDe(obs, "planete")),
   },
@@ -96,7 +97,7 @@ export const BADGES: Badge[] = [
     titre: "Dix constellations",
     description: "Observer 10 constellations différentes.",
     icone: "star",
-    couleur: "#FF6FB5",
+    couleur: "rose",
     objectif: 10,
     progression: (obs) => compterDifferents(objetsDe(obs, "constellation")),
   },
@@ -105,7 +106,7 @@ export const BADGES: Badge[] = [
     titre: "Le zodiaque complet",
     description: "Observer les 12 constellations du zodiaque.",
     icone: "infinite",
-    couleur: "#5E5CE6",
+    couleur: "lavande",
     objectif: 12,
     progression: (obs) => {
       const vues = new Set(objetsDe(obs, "constellation").map(normaliser));
@@ -117,7 +118,7 @@ export const BADGES: Badge[] = [
     titre: "Oiseau de nuit",
     description: "Observer le ciel entre minuit et 5 h du matin.",
     icone: "moon",
-    couleur: "#32ADE6",
+    couleur: "positif",
     objectif: 1,
     progression: (obs) => obs.filter((o) => new Date(o.observe_le).getHours() < 5).length,
   },
@@ -126,7 +127,7 @@ export const BADGES: Badge[] = [
     titre: "Fidèle au ciel",
     description: "Observer pendant 3 soirées différentes.",
     icone: "calendar",
-    couleur: "#34C759",
+    couleur: "positif",
     objectif: 3,
     progression: (obs) => new Set(obs.map((o) => jour(o.observe_le))).size,
   },
@@ -135,7 +136,7 @@ export const BADGES: Badge[] = [
     titre: "Exploratrice",
     description: "Observer l'ISS, une planète, une étoile et une constellation.",
     icone: "compass",
-    couleur: "#00C7BE",
+    couleur: "positif",
     objectif: 4,
     progression: (obs) =>
       (["iss", "planete", "etoile", "constellation"] as const).filter((c) =>
@@ -147,7 +148,7 @@ export const BADGES: Badge[] = [
     titre: "Astronome confirmée",
     description: "Noter 25 observations.",
     icone: "trophy",
-    couleur: "#E6B800",
+    couleur: "accentTexte",
     objectif: 25,
     progression: (obs) => obs.length,
   },
