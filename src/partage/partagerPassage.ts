@@ -1,5 +1,3 @@
-import { Contact } from "expo-contacts";
-import * as SMS from "expo-sms";
 import { Share } from "react-native";
 import { direction, Passage } from "../astro/passages";
 
@@ -32,31 +30,10 @@ export function texteDuPassage(
   );
 }
 
-// On choisit d'abord la personne dans les contacts du téléphone pour
-// mettre son prénom au début du message. Si elle a un numéro, on ouvre
-// directement un SMS déjà rempli ; sinon la fenêtre de partage classique.
+// Ouvre la fenêtre de partage du téléphone (Messages, WhatsApp, Mail,
+// AirDrop, Notes...) avec le texte du passage déjà écrit. On choisit à qui
+// l'envoyer directement dans cette fenêtre : les contacts récents y sont
+// en haut.
 export async function partagerPassage(passage: Passage, ville: string | null) {
-  let contact: Contact | null = null;
-  try {
-    contact = await Contact.presentPicker();
-  } catch {
-    contact = null; // pas d'accès aux contacts : partage sans prénom
-  }
-
-  if (!contact) {
-    await Share.share({ message: texteDuPassage(passage, ville) });
-    return;
-  }
-
-  const prenom = await contact.getGivenName();
-  const message = texteDuPassage(passage, ville, prenom);
-  const telephones = await contact.getPhones();
-
-  const numero = telephones.find((t) => t.number)?.number;
-
-  if (numero && (await SMS.isAvailableAsync())) {
-    await SMS.sendSMSAsync([numero], message);
-  } else {
-    await Share.share({ message });
-  }
+  await Share.share({ message: texteDuPassage(passage, ville) });
 }
