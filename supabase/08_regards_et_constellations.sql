@@ -3,14 +3,15 @@
 --    destinataire vise cette constellation avec le Viseur.
 -- 2. Les regards croisés : quand deux amis visent la même étoile ou la même
 --    constellation au même moment, une fenêtre s'ouvre chez les deux.
--- À exécuter une fois dans Supabase : SQL Editor > New query > Run.
+-- À exécuter dans Supabase : SQL Editor > New query > Run.
+-- On peut le relancer sans risque (« if not exists », « or replace »).
 
 -- =========================================================
 -- 1. MESSAGE CACHÉ DANS UNE CONSTELLATION
 -- La constellation est celle du message (donnees->>'id').
 -- =========================================================
 alter table public.messages
-  add column cache_constellation boolean not null default false;
+  add column if not exists cache_constellation boolean not null default false;
 
 -- Nouveau type de message « regard » (créé par la fonction viser plus bas).
 alter table public.messages
@@ -24,7 +25,7 @@ alter table public.messages
 -- VISEES : ce que chaque utilisateur vise en ce moment avec le Viseur.
 -- Une seule ligne par utilisateur, remplacée à chaque nouvelle visée.
 -- =========================================================
-create table public.visees (
+create table if not exists public.visees (
   utilisateur_id uuid primary key default auth.uid()
     references public.profils (id) on delete cascade,
   etoile text,               -- id de l'étoile ou de la planète visée (ou null)
@@ -44,7 +45,7 @@ alter table public.visees enable row level security;
 -- leur est envoyé (ils reçoivent la fenêtre grâce à Realtime), et la
 -- fonction me renvoie leurs pseudos (j'affiche la fenêtre de mon côté).
 -- security definer : la fonction a le droit de lire la table visees.
-create function public.viser(
+create or replace function public.viser(
   p_etoile text,
   p_nom_etoile text,
   p_constellation text,
