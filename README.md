@@ -14,12 +14,6 @@ Projet de fin d'études, Bachelor informatique, ECE.
 <p align="center">
   <img src="captures/photo.png" width="200" alt="Onglet Photo" />
   <img src="captures/lancements.png" width="200" alt="Onglet Lancements" />
-  <img src="captures/compte.png" width="200" alt="Mon compte" />
-</p>
-<p align="center">
-  <img src="captures/regards-croises.png" width="200" alt="Fenêtre Regards croisés" />
-  <img src="captures/etoile-filante.png" width="200" alt="Étoile filante" />
-  <img src="captures/badges.png" width="200" alt="Badges" />
 </p>
 
 ## Les onglets
