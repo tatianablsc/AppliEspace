@@ -7,6 +7,7 @@ import { periodeObservation } from "../astro/saison";
 import { TEXTES_CONSTELLATIONS } from "../data/constellations";
 import { CREDIT_PHOTO, urlPhotoConstellation } from "../data/photosConstellations";
 import { useModeNuit } from "../theme/ModeNuit";
+import AjoutObservation from "./AjoutObservation";
 import ImageEspace from "./ImageEspace";
 
 // Transforme la position actuelle en phrase :
@@ -99,6 +100,8 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
                 {texte.represente}
               </Text>
             )}
+
+            <AjoutObservation categorie="constellation" objet={nom} />
 
             {rubrique("En ce moment", decrirePosition(constellation))}
             {rubrique(
