@@ -6,19 +6,17 @@ import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
-  Switch,
   Modal,
   Platform,
   Pressable,
-  Text,
-  TextInput,
+  Switch,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { listerRelations } from "../api/amis";
 import { DonneesMessage, envoyerMessage, TypeMessage, Utilisateur } from "../api/messages";
-import Bouton from "../composants/Bouton";
+import { Bouton, Carte, Champ, EnteteFenetre, Texte } from "../composants/ui";
 import { useCompte } from "../compte/Compte";
+import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 
 type Props = {
@@ -34,9 +32,8 @@ type Props = {
 // amis et lui envoyer un message. Seuls les amis (demande acceptée)
 // peuvent recevoir un message : c'est une règle de la base Supabase.
 export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: Props) {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { session } = useCompte();
-  const marges = useSafeAreaInsets();
   const [ouvert, setOuvert] = useState(false);
 
   const [recherche, setRecherche] = useState("");
@@ -49,8 +46,6 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
   // passage de l'ISS au-dessus du destinataire.
   const [sousIss, setSousIss] = useState(false);
   const [envoi, setEnvoi] = useState(false);
-
-  const couleurAccent = modeNuit ? couleurs.texte : "#AF52DE";
 
   // À l'ouverture de la fenêtre, on charge la liste de ses amis.
   useEffect(() => {
@@ -134,25 +129,38 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
     }
   }
 
-  const styleChamp = {
-    color: couleurs.texte,
-    borderColor: couleurs.bordure,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-  };
+  // Le titre d'une étape : un rond avec le numéro, puis le texte.
+  function etape(numero: number, titre: string) {
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s, marginTop: ESPACES.s }}>
+        <View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: ARRONDIS.rond,
+            backgroundColor: couleurs.accent,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Texte variante="petit" couleur={couleurs.texteSurAccent} style={{ lineHeight: undefined }}>
+            {numero}
+          </Texte>
+        </View>
+        <Texte variante="sousTitre">{titre}</Texte>
+      </View>
+    );
+  }
 
   return (
     <>
-      <Pressable
-        onPress={ouvrir}
-        hitSlop={10}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}
-        accessibilityLabel="Envoyer à un ami"
-      >
-        <Ionicons name="paper-plane-outline" size={petit ? 20 : 24} color={couleurAccent} />
-        {!petit && <Text style={{ color: couleurAccent, fontWeight: "bold" }}>Envoyer à un ami</Text>}
-      </Pressable>
+      {petit ? (
+        <Pressable onPress={ouvrir} hitSlop={10} accessibilityLabel="Envoyer à un ami">
+          <Ionicons name="paper-plane-outline" size={20} color={couleurs.accentTexte} />
+        </Pressable>
+      ) : (
+        <Bouton titre="Envoyer à un ami" icone="paper-plane-outline" variante="secondaire" onPress={ouvrir} />
+      )}
 
       <Modal
         visible={ouvert}
@@ -164,78 +172,58 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
           style={{ flex: 1, backgroundColor: couleurs.fond }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              paddingHorizontal: 16,
-              paddingTop: Platform.OS === "ios" ? 16 : marges.top + 8,
-              paddingBottom: 8,
-              borderBottomWidth: 1,
-              borderBottomColor: couleurs.bordure,
-            }}
-          >
-            <Text style={{ color: couleurs.texte, fontSize: 17, fontWeight: "bold" }}>
-              Envoyer à un ami
-            </Text>
-            <Pressable onPress={() => setOuvert(false)} hitSlop={10}>
-              <Text style={{ color: couleurAccent, fontSize: 17 }}>Fermer</Text>
-            </Pressable>
-          </View>
+          <EnteteFenetre titre="Envoyer à un ami" onFermer={() => setOuvert(false)} />
 
-          <View style={{ padding: 16, gap: 12, flex: 1 }}>
-            <View style={{ backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
-              <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>TU ENVOIES</Text>
-              <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>{apercu}</Text>
-            </View>
+          <View style={{ padding: ESPACES.m, gap: ESPACES.m, flex: 1 }}>
+            <Carte couleurBord={couleurs.accentTexte}>
+              <Texte variante="etiquette">Tu envoies</Texte>
+              <Texte variante="gras">{apercu}</Texte>
+            </Carte>
 
             {/* Étape 1 : choisir le destinataire par son pseudo */}
-            <Text style={{ color: couleurAccent, fontWeight: "bold" }}>1. À qui ?</Text>
+            {etape(1, "À qui ?")}
             {destinataire ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Ionicons name="person-circle" size={28} color={couleurAccent} />
-                <Text style={{ color: couleurs.texte, fontWeight: "bold", flex: 1 }}>
+              <Carte style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+                <Ionicons name="person-circle" size={32} color={couleurs.accentTexte} />
+                <Texte variante="gras" style={{ flex: 1 }}>
                   {destinataire.pseudo}
-                </Text>
-                <Pressable onPress={() => setDestinataire(null)}>
-                  <Text style={{ color: couleurs.texteSecondaire }}>Changer</Text>
-                </Pressable>
-              </View>
+                </Texte>
+                <Bouton titre="Changer" variante="discret" petit onPress={() => setDestinataire(null)} />
+              </Carte>
             ) : (
               <>
-                <TextInput
+                <Champ
                   value={recherche}
                   onChangeText={setRecherche}
                   placeholder="Chercher parmi tes amis"
-                  placeholderTextColor={couleurs.texteSecondaire}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  style={styleChamp}
                 />
-                {chargementAmis && <ActivityIndicator color={couleurs.texte} />}
+                {chargementAmis && <ActivityIndicator color={couleurs.accentTexte} />}
                 <FlatList
                   data={amisAffiches}
                   keyExtractor={(u) => u.id}
                   keyboardShouldPersistTaps="handled"
-                  style={{ maxHeight: 220 }}
+                  style={{ maxHeight: 240 }}
+                  contentContainerStyle={{ gap: ESPACES.s }}
                   ListEmptyComponent={
                     chargementAmis ? undefined : (
-                      <Text style={{ color: couleurs.texteSecondaire }}>
+                      <Texte variante="petit">
                         {amis.length === 0
                           ? "Tu n'as pas encore d'ami. Ajoute-en dans Mon compte, onglet Amis."
                           : "Aucun ami ne correspond."}
-                      </Text>
+                      </Texte>
                     )
                   }
                   renderItem={({ item }) => (
-                    <Pressable
+                    <Carte
                       onPress={() => setDestinataire(item)}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s, paddingVertical: 12 }}
                     >
-                      <Ionicons name="person-circle-outline" size={24} color={couleurs.texteSecondaire} />
-                      <Text style={{ color: couleurs.texte }}>{item.pseudo}</Text>
-                    </Pressable>
+                      <Ionicons name="person-circle-outline" size={26} color={couleurs.texteSecondaire} />
+                      <Texte style={{ flex: 1 }}>{item.pseudo}</Texte>
+                      <Ionicons name="chevron-forward" size={18} color={couleurs.texteDiscret} />
+                    </Carte>
                   )}
                 />
               </>
@@ -244,47 +232,38 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
             {/* Étape 2 : personnaliser le message avec son prénom */}
             {destinataire && (
               <>
-                <Text style={{ color: couleurAccent, fontWeight: "bold" }}>2. Ton message</Text>
-                <Pressable
+                {etape(2, "Ton message")}
+                <Bouton
+                  titre={prenom ? `Prénom : ${prenom} (changer)` : "Ajouter son prénom depuis mes contacts"}
+                  icone="people-outline"
+                  variante="secondaire"
+                  petit
                   onPress={choisirDansContacts}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}
-                >
-                  <Ionicons name="people-outline" size={20} color={couleurAccent} />
-                  <Text style={{ color: couleurAccent }}>
-                    {prenom ? `Prénom : ${prenom} (changer)` : "Ajouter son prénom depuis mes contacts"}
-                  </Text>
-                </Pressable>
-                <TextInput
-                  value={message}
-                  onChangeText={setMessage}
-                  multiline
-                  style={[styleChamp, { minHeight: 90, textAlignVertical: "top" }]}
                 />
+                <Champ value={message} onChangeText={setMessage} multiline />
                 {/* Option : cacher le message sous l'ISS */}
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 10,
-                    backgroundColor: couleurs.carte,
-                    borderRadius: 12,
-                    padding: 12,
-                  }}
-                >
-                  <Ionicons name="planet" size={22} color={modeNuit ? couleurs.texte : "#5E5CE6"} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Cacher sous l'ISS</Text>
-                    <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+                <Carte style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.m }}>
+                  <Ionicons name="lock-closed-outline" size={22} color={couleurs.lavande} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Texte variante="gras">Cacher sous l'ISS</Texte>
+                    <Texte variante="petit">
                       Ton ami ne pourra l'ouvrir que pendant un passage de l'ISS au-dessus de chez lui.
-                    </Text>
+                    </Texte>
                   </View>
-                  <Switch value={sousIss} onValueChange={setSousIss} />
-                </View>
-                {envoi ? (
-                  <ActivityIndicator color={couleurs.texte} />
-                ) : (
-                  <Bouton titre={`Envoyer à ${destinataire.pseudo}`} onPress={envoyer} />
-                )}
+                  <Switch
+                    value={sousIss}
+                    onValueChange={setSousIss}
+                    trackColor={{ true: couleurs.accent, false: couleurs.bordure }}
+                    thumbColor={couleurs.texte}
+                  />
+                </Carte>
+                <Bouton
+                  titre={`Envoyer à ${destinataire.pseudo}`}
+                  icone="paper-plane"
+                  onPress={envoyer}
+                  chargement={envoi}
+                  large
+                />
               </>
             )}
           </View>
