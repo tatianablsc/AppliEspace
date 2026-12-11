@@ -13,6 +13,7 @@ import { FournisseurModeNuit, useModeNuit } from "../theme/ModeNuit";
 import BoutonCompte from "../composants/BoutonCompte";
 import BoutonModeNuit from "../composants/BoutonModeNuit";
 import PopupMessageIss from "../composants/PopupMessageIss";
+import PopupRegard from "../composants/PopupRegard";
 import { FournisseurMessages } from "../notifications/EcouteMessages";
 import { POLICES } from "../theme/design";
 
@@ -121,6 +122,7 @@ export default function Layout() {
         <FournisseurModeNuit>
           <Onglets />
           <PopupMessageIss />
+          <PopupRegard />
         </FournisseurModeNuit>
       </FournisseurMessages>
     </FournisseurCompte>
