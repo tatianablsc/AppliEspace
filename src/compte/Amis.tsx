@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ReactElement, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, View } from "react-native";
 import {
   accepterDemande,
   demanderEnAmi,
@@ -9,7 +9,8 @@ import {
   supprimerRelation,
 } from "../api/amis";
 import { chercherUtilisateurs, Utilisateur } from "../api/messages";
-import Bouton from "../composants/Bouton";
+import { Bouton, Carte, Champ, EtatVide, Texte } from "../composants/ui";
+import { ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 import { useCompte } from "./Compte";
 
@@ -25,7 +26,7 @@ type Ligne =
 // L'onglet Amis de Mon compte : demandes reçues, amis, demandes envoyées,
 // et une recherche par pseudo pour ajouter quelqu'un.
 export default function Amis({ entete }: { entete: ReactElement }) {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { session } = useCompte();
   const monId = session?.user.id ?? "";
 
@@ -35,10 +36,6 @@ export default function Amis({ entete }: { entete: ReactElement }) {
   const [recherche, setRecherche] = useState("");
   const [resultats, setResultats] = useState<Utilisateur[]>([]);
   const [occupe, setOccupe] = useState<string | null>(null); // id en cours de traitement
-
-  const violet = modeNuit ? couleurs.texte : "#AF52DE";
-  const vert = modeNuit ? couleurs.texte : "#34C759";
-  const rose = modeNuit ? couleurs.texte : "#FF2D55";
 
   function charger() {
     setChargement(true);
@@ -114,78 +111,64 @@ export default function Amis({ entete }: { entete: ReactElement }) {
   }
 
   const enteteComplet = (
-    <View style={{ gap: 12, marginBottom: 4 }}>
+    <View style={{ gap: ESPACES.s, marginBottom: ESPACES.xs }}>
       {entete}
-      <Text style={{ color: couleurs.texte, fontSize: 22, fontWeight: "bold", marginTop: 8 }}>
+      <Texte variante="titre" style={{ marginTop: ESPACES.s }}>
         Mes amis
-      </Text>
-      <Text style={{ color: couleurs.texteSecondaire }}>
+      </Texte>
+      <Texte variante="petit">
         Tu ne peux envoyer des messages qu'à tes amis. Une demande d'ami doit être acceptée
         par l'autre personne.
-      </Text>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          borderColor: couleurs.bordure,
-          borderWidth: 1,
-          borderRadius: 8,
-          paddingHorizontal: 10,
-        }}
-      >
-        <Ionicons name="search" size={18} color={couleurs.texteSecondaire} />
-        <TextInput
+      </Texte>
+      <View style={{ justifyContent: "center" }}>
+        <Champ
           value={recherche}
           onChangeText={setRecherche}
           placeholder="Ajouter un ami : tape son pseudo"
-          placeholderTextColor={couleurs.texteSecondaire}
           autoCapitalize="none"
           autoCorrect={false}
-          style={{ flex: 1, color: couleurs.texte, paddingVertical: 10 }}
+          style={{ paddingLeft: 42 }}
+        />
+        {/* La loupe, posée par-dessus le champ à gauche */}
+        <Ionicons
+          name="search"
+          size={18}
+          color={couleurs.texteDiscret}
+          style={{ position: "absolute", left: ESPACES.m }}
+          pointerEvents="none"
         />
       </View>
-      {chargement && <ActivityIndicator color={couleurs.texte} />}
+      {chargement && <ActivityIndicator color={couleurs.accentTexte} />}
       {erreur && (
-        <View style={{ gap: 8, alignItems: "flex-start" }}>
-          <Text style={{ color: couleurs.texte }}>{erreur}</Text>
-          <Bouton titre="Réessayer" onPress={charger} />
-        </View>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de charger tes amis"
+          texte={erreur}
+          action={{ titre: "Réessayer", onPress: charger }}
+        />
       )}
     </View>
   );
-
-  // Petit bouton arrondi coloré (Ajouter, Accepter...).
-  function pastille(texte: string, couleur: string, onPress: () => void) {
-    return (
-      <Pressable
-        onPress={onPress}
-        style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: couleur }}
-      >
-        <Text style={{ color: couleurs.fond, fontWeight: "bold" }}>{texte}</Text>
-      </Pressable>
-    );
-  }
 
   return (
     <FlatList
       data={lignes}
       keyExtractor={(l) => l.cle}
       ListHeaderComponent={enteteComplet}
-      contentContainerStyle={{ padding: 24, gap: 8, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.s, paddingBottom: ESPACES.l * 2 }}
       keyboardShouldPersistTaps="handled"
       onRefresh={charger}
       refreshing={false}
       renderItem={({ item }) => {
         if (item.type === "titre") {
           return (
-            <Text style={{ color: violet, fontWeight: "bold", marginTop: 12 }}>
-              {item.texte.toUpperCase()}
-            </Text>
+            <Texte variante="etiquette" style={{ marginTop: ESPACES.m }}>
+              {item.texte}
+            </Texte>
           );
         }
         if (item.type === "vide") {
-          return <Text style={{ color: couleurs.texteSecondaire }}>{item.texte}</Text>;
+          return <Texte variante="petit">{item.texte}</Texte>;
         }
 
         // Ligne d'un utilisateur : icône, pseudo, et à droite l'action possible.
@@ -199,10 +182,15 @@ export default function Amis({ entete }: { entete: ReactElement }) {
           if (existante) {
             const etiquette =
               existante.etat === "ami" ? "Ami" : existante.etat === "demande_envoyee" ? "Demande envoyée" : "Te demande en ami";
-            droite = <Text style={{ color: couleurs.texteSecondaire }}>{etiquette}</Text>;
+            droite = <Texte variante="petit">{etiquette}</Texte>;
           } else {
-            droite = pastille("Ajouter", violet, () =>
-              agir(item.cle, () => demanderEnAmi(item.utilisateur.id))
+            droite = (
+              <Bouton
+                titre="Ajouter"
+                icone="person-add-outline"
+                petit
+                onPress={() => agir(item.cle, () => demanderEnAmi(item.utilisateur.id))}
+              />
             );
           }
         } else {
@@ -211,43 +199,39 @@ export default function Amis({ entete }: { entete: ReactElement }) {
           appuiLong = () => confirmerSuppression(r);
           if (r.etat === "demande_recue") {
             droite = (
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                {pastille("Accepter", vert, () => agir(item.cle, () => accepterDemande(r.id)))}
-                {pastille("Refuser", rose, () => confirmerSuppression(r))}
+              <View style={{ flexDirection: "row", gap: ESPACES.s }}>
+                <Bouton titre="Accepter" petit onPress={() => agir(item.cle, () => accepterDemande(r.id))} />
+                <Bouton titre="Refuser" variante="discret" petit onPress={() => confirmerSuppression(r)} />
               </View>
             );
           } else if (r.etat === "demande_envoyee") {
-            droite = <Text style={{ color: couleurs.texteSecondaire }}>En attente</Text>;
+            droite = <Texte variante="petit">En attente</Texte>;
           }
         }
 
+        const estAmi = item.type === "relation" && item.relation.etat === "ami";
         return (
-          <Pressable
+          <Carte
             onLongPress={appuiLong}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              backgroundColor: couleurs.carte,
-              borderRadius: 12,
-              padding: 12,
-            }}
+            style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.m, paddingVertical: 12 }}
           >
             <Ionicons
-              name={item.type === "relation" && item.relation.etat === "ami" ? "person-circle" : "person-circle-outline"}
-              size={30}
-              color={violet}
+              name={estAmi ? "person-circle" : "person-circle-outline"}
+              size={34}
+              color={estAmi ? couleurs.accentTexte : couleurs.texteSecondaire}
             />
-            <Text style={{ color: couleurs.texte, fontWeight: "bold", flex: 1 }}>{pseudo}</Text>
-            {occupe === item.cle ? <ActivityIndicator color={couleurs.texte} /> : droite}
-          </Pressable>
+            <Texte variante="gras" style={{ flex: 1 }} numberOfLines={1}>
+              {pseudo}
+            </Texte>
+            {occupe === item.cle ? <ActivityIndicator color={couleurs.accentTexte} /> : droite}
+          </Carte>
         );
       }}
       ListFooterComponent={
         amis.length > 0 ? (
-          <Text style={{ color: couleurs.texteSecondaire, fontSize: 12, marginTop: 12 }}>
+          <Texte variante="petit" couleur={couleurs.texteDiscret} style={{ marginTop: ESPACES.m }}>
             Appui long sur un ami pour le retirer de ta liste.
-          </Text>
+          </Texte>
         ) : undefined
       }
     />
