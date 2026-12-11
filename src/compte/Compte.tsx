@@ -8,7 +8,9 @@ type ValeurCompte = {
   pseudo: string | null;
   // true tant qu'on ne sait pas encore si une session est enregistrée
   chargement: boolean;
-  inscrire: (email: string, motDePasse: string, pseudo: string) => Promise<void>;
+  // Renvoie true si l'utilisateur est connecté tout de suite, false s'il
+  // doit d'abord confirmer son adresse e-mail.
+  inscrire: (email: string, motDePasse: string, pseudo: string) => Promise<boolean>;
   connecter: (email: string, motDePasse: string) => Promise<void>;
   deconnecter: () => Promise<void>;
 };
@@ -56,12 +58,13 @@ export function FournisseurCompte({ children }: { children: ReactNode }) {
   async function inscrire(email: string, motDePasse: string, pseudoChoisi: string) {
     // Le pseudo part dans les métadonnées du compte : la fonction
     // creer_profil du schéma SQL s'en sert pour créer la ligne dans profils.
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password: motDePasse,
       options: { data: { pseudo: pseudoChoisi } },
     });
     if (error) throw error;
+    return data.session !== null;
   }
 
   async function connecter(email: string, motDePasse: string) {
