@@ -69,11 +69,13 @@ export default function Galerie() {
       contentContainerStyle={{ padding: 16, gap: 20 }}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Bouton
-            titre={afficherCalendrier ? "Fermer le calendrier" : "Aller à une date"}
-            onPress={() => setAfficherCalendrier(!afficherCalendrier)}
-            style={{ alignSelf: "flex-start" }}
-          />
+          <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+            <Bouton
+              titre={afficherCalendrier ? "Fermer le calendrier" : "Aller à une date"}
+              onPress={() => setAfficherCalendrier(!afficherCalendrier)}
+            />
+            <Bouton titre="Mes favoris" onPress={() => router.push("/photo/favoris")} />
+          </View>
           {afficherCalendrier && (
             <DateTimePicker
               value={new Date()}
@@ -132,4 +134,4 @@ export default function Galerie() {
       }
     />
   );
-}
+}
