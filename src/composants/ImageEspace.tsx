@@ -5,12 +5,13 @@ type Props = {
   uri: string;
   style?: StyleProp<ImageStyle>;
   resizeMode?: ImageResizeMode;
+  onError?: () => void; // appelée si l'image ne peut pas être chargée
 };
 
 // En vision nocturne, on pose un calque rouge en mode "multiply" sur
 // l'image : seule la composante rouge reste visible et l'image est
 // assombrie, donc elle n'éblouit pas dans le noir.
-export default function ImageEspace({ uri, style, resizeMode }: Props) {
+export default function ImageEspace({ uri, style, resizeMode, onError }: Props) {
   const { modeNuit } = useModeNuit();
 
   return (
@@ -19,6 +20,7 @@ export default function ImageEspace({ uri, style, resizeMode }: Props) {
         source={{ uri }}
         style={{ width: "100%", height: "100%", opacity: modeNuit ? 0.6 : 1 }}
         resizeMode={resizeMode}
+        onError={onError}
       />
       {modeNuit && (
         <View

@@ -1,10 +1,13 @@
+import { useEffect, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NomConstellation } from "../astro/ciel";
 import { direction } from "../astro/passages";
 import { periodeObservation } from "../astro/saison";
 import { TEXTES_CONSTELLATIONS } from "../data/constellations";
+import { CREDIT_PHOTO, urlPhotoConstellation } from "../data/photosConstellations";
 import { useModeNuit } from "../theme/ModeNuit";
+import ImageEspace from "./ImageEspace";
 
 // Transforme la position actuelle en phrase :
 // « 35° au-dessus de l'horizon, vers le sud-est ».
@@ -29,6 +32,14 @@ type Props = {
 export default function FicheConstellation({ constellation, latitude, onFermer }: Props) {
   const { couleurs, modeNuit } = useModeNuit();
   const marges = useSafeAreaInsets();
+  // Passe à true si la photo ne se charge pas (pas d'Internet, adresse
+  // introuvable) : on cache alors la rubrique photo.
+  const [photoIndisponible, setPhotoIndisponible] = useState(false);
+
+  // À chaque nouvelle constellation, on retente le chargement de la photo.
+  useEffect(() => {
+    setPhotoIndisponible(false);
+  }, [constellation?.id]);
 
   const texte = constellation ? TEXTES_CONSTELLATIONS[constellation.id] : undefined;
   // Le catalogue sépare parfois les mots avec des espaces spéciales :
@@ -36,6 +47,7 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
   const nom = constellation?.nom.replace(/\s+/g, " ") ?? "";
 
   const couleurTitre = modeNuit ? couleurs.texte : "#AF52DE";
+  const photo = constellation ? urlPhotoConstellation(constellation.id) : null;
 
   // Une rubrique de la fiche : un petit titre coloré et un paragraphe.
   function rubrique(titre: string, contenu: string) {
@@ -105,6 +117,25 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
               <Text style={{ color: couleurs.texteSecondaire }}>
                 Pas encore de description pour cette constellation.
               </Text>
+            )}
+
+            {photo && !photoIndisponible && (
+              <View style={{ gap: 8, backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
+                <Text style={{ color: couleurTitre, fontWeight: "bold", fontSize: 13, letterSpacing: 0.5 }}>
+                  EN PHOTO
+                </Text>
+                <ImageEspace
+                  uri={photo}
+                  style={{ width: "100%", aspectRatio: 1, borderRadius: 8 }}
+                  resizeMode="cover"
+                  onError={() => setPhotoIndisponible(true)}
+                />
+                <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+                  Les traits et les noms ont été ajoutés sur la photo pour reconnaître la
+                  constellation.
+                </Text>
+                <Text style={{ color: couleurs.texteSecondaire, fontSize: 11 }}>{CREDIT_PHOTO}</Text>
+              </View>
             )}
 
             <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
