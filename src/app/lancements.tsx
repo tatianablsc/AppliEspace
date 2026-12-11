@@ -1,15 +1,17 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, View } from "react-native";
 import { getLancements, Lancement } from "../api/lancements";
-import Bouton from "../composants/Bouton";
 import CompteARebours from "../composants/CompteARebours";
 import FicheLancement, { formaterDateLancement } from "../composants/FicheLancement";
 import ImageEspace from "../composants/ImageEspace";
 import StatutLancement from "../composants/StatutLancement";
+import { Carte, Chargement, EtatVide, Texte } from "../composants/ui";
+import { ARRONDIS, ESPACES, POLICES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 
 export default function Lancements() {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const [lancements, setLancements] = useState<Lancement[]>([]);
   const [recupereLe, setRecupereLe] = useState<number | null>(null);
   const [chargement, setChargement] = useState(true);
@@ -40,18 +42,18 @@ export default function Lancements() {
   }, []);
 
   if (chargement) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color={couleurs.texte} />
-      </View>
-    );
+    return <Chargement texte="Recherche des prochains lancements…" />;
   }
 
   if (erreur && lancements.length === 0) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 16 }}>
-        <Text style={{ color: couleurs.texte, textAlign: "center" }}>{erreur}</Text>
-        <Bouton titre="Réessayer" onPress={() => charger(true)} />
+      <View style={{ flex: 1, justifyContent: "center", padding: ESPACES.l }}>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de charger les lancements"
+          texte={erreur}
+          action={{ titre: "Réessayer", onPress: () => charger(true) }}
+        />
       </View>
     );
   }
@@ -64,82 +66,101 @@ export default function Lancements() {
     (l) => new Date(l.date).getTime() > maintenant - 30 * 60 * 1000 && !termines.includes(l.statut)
   );
   const autres = lancements.filter((l) => l !== prochain);
-  const orange = modeNuit ? couleurs.texte : "#FF9500";
 
   return (
     <>
       <FlatList
         data={autres}
         keyExtractor={(l) => l.id}
-        contentContainerStyle={{ padding: 16, gap: 10 }}
+        contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.s, paddingBottom: ESPACES.l * 2 }}
         onRefresh={() => charger(true)}
         refreshing={actualisation}
         ListHeaderComponent={
-          <View style={{ gap: 12, marginBottom: 8 }}>
+          <View style={{ gap: ESPACES.m, marginBottom: ESPACES.s }}>
             {prochain && (
               // Grande carte du prochain décollage, avec le compte à rebours
-              <Pressable
-                onPress={() => setChoisi(prochain)}
-                style={{ backgroundColor: couleurs.carte, borderRadius: 16, overflow: "hidden" }}
-              >
+              <Carte onPress={() => setChoisi(prochain)} couleurBord={couleurs.attention} style={{ padding: 0, gap: 0 }}>
                 {prochain.image && (
                   <ImageEspace uri={prochain.image} style={{ width: "100%", aspectRatio: 16 / 9 }} resizeMode="cover" />
                 )}
-                <View style={{ padding: 14, gap: 6 }}>
-                  <Text style={{ color: couleurs.texteSecondaire, fontSize: 12, fontWeight: "bold" }}>
-                    PROCHAIN DÉCOLLAGE
-                  </Text>
+                <View style={{ padding: ESPACES.m, gap: ESPACES.s }}>
+                  <Texte variante="etiquette" couleur={couleurs.attention}>
+                    Prochain décollage
+                  </Texte>
                   <CompteARebours
                     date={new Date(prochain.date)}
-                    style={{ color: orange, fontSize: 32, fontWeight: "bold", fontVariant: ["tabular-nums"] }}
+                    style={{
+                      color: couleurs.attention,
+                      fontSize: 32,
+                      fontFamily: POLICES.texteGras,
+                      fontVariant: ["tabular-nums"],
+                    }}
                   />
-                  <Text style={{ color: couleurs.texte, fontSize: 18, fontWeight: "bold" }}>{prochain.nom}</Text>
-                  <Text style={{ color: couleurs.texteSecondaire }}>
+                  <Texte variante="titre">{prochain.nom}</Texte>
+                  <Texte variante="petit">
                     {formaterDateLancement(prochain.date)}
                     {prochain.agence ? ` · ${prochain.agence}` : ""}
-                  </Text>
+                  </Texte>
                   <StatutLancement statut={prochain.statut} />
                 </View>
-              </Pressable>
+              </Carte>
             )}
-            <Text style={{ color: couleurs.texte, fontSize: 20, fontWeight: "bold", marginTop: 8 }}>
+            <Texte variante="titre" style={{ marginTop: ESPACES.s }}>
               Les lancements à venir
-            </Text>
-            {erreur && <Text style={{ color: couleurs.texteSecondaire }}>{erreur}</Text>}
+            </Texte>
+            {erreur && <Texte variante="petit">{erreur}</Texte>}
           </View>
         }
         renderItem={({ item }) => (
-          <Pressable
+          <Carte
             onPress={() => setChoisi(item)}
-            style={{ flexDirection: "row", gap: 12, backgroundColor: couleurs.carte, borderRadius: 12, padding: 10 }}
+            style={{ flexDirection: "row", gap: ESPACES.m, padding: ESPACES.s + 2, alignItems: "center" }}
           >
             {item.miniature ? (
-              <ImageEspace uri={item.miniature} style={{ width: 72, height: 72, borderRadius: 8 }} resizeMode="cover" />
+              <ImageEspace
+                uri={item.miniature}
+                style={{ width: 72, height: 72, borderRadius: ARRONDIS.bouton }}
+                resizeMode="cover"
+              />
             ) : (
-              <View style={{ width: 72, height: 72, borderRadius: 8, backgroundColor: couleurs.bordure }} />
+              <View
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: ARRONDIS.bouton,
+                  backgroundColor: couleurs.champ,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="rocket-outline" size={28} color={couleurs.texteDiscret} />
+              </View>
             )}
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ color: couleurs.texte, fontWeight: "bold" }} numberOfLines={2}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Texte variante="gras" numberOfLines={2}>
                 {item.nom}
-              </Text>
-              <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>{formaterDateLancement(item.date)}</Text>
+              </Texte>
+              <Texte variante="petit">{formaterDateLancement(item.date)}</Texte>
               {item.pays && (
-                <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }} numberOfLines={1}>
+                <Texte variante="petit" numberOfLines={1}>
                   {item.pays}
                   {item.agence ? ` · ${item.agence}` : ""}
-                </Text>
+                </Texte>
               )}
-              <StatutLancement statut={item.statut} />
+              <View style={{ marginTop: ESPACES.xs }}>
+                <StatutLancement statut={item.statut} />
+              </View>
             </View>
-          </Pressable>
+            <Ionicons name="chevron-forward" size={18} color={couleurs.texteDiscret} />
+          </Carte>
         )}
         ListFooterComponent={
           recupereLe ? (
-            <Text style={{ color: couleurs.texteSecondaire, fontSize: 11, textAlign: "center", marginTop: 12 }}>
+            <Texte variante="petit" couleur={couleurs.texteDiscret} centre style={{ marginTop: ESPACES.m }}>
               Données : Launch Library 2 (The Space Devs), mises à jour à{" "}
               {new Date(recupereLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}. Tire
               la liste vers le bas pour actualiser.
-            </Text>
+            </Texte>
           ) : undefined
         }
       />
