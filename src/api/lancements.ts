@@ -3,10 +3,19 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 // Launch Library 2 (The Space Devs) : la base de données des lancements de
 // fusées du monde entier. Gratuite et sans clé, mais limitée à environ
 // 15 requêtes par heure : on garde donc la liste en cache.
-const URL_LANCEMENTS = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&format=json";
+// « mode=detailed » : sans ça, l'API ne donne pas les liens des vidéos en direct.
+const URL_LANCEMENTS = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&format=json&mode=detailed";
 
-const CLE_CACHE = "lancements-a-venir";
+// « v2 » : l'ancien cache n'avait pas les vidéos, on repart d'une liste neuve.
+const CLE_CACHE = "lancements-a-venir-v2";
 const DUREE_CACHE_MS = 60 * 60 * 1000; // 1 heure
+
+// Une diffusion vidéo du lancement (YouTube, X...).
+export type Video = {
+  url: string;
+  auteur: string; // qui diffuse : SpaceX, Spaceflight Now...
+  officielle: boolean; // diffusée par l'agence elle-même
+};
 
 export type Lancement = {
   id: string;
@@ -25,9 +34,25 @@ export type Lancement = {
   image: string | null;
   miniature: string | null;
   creditImage: string | null;
+  videos: Video[]; // la vidéo officielle en premier ; vide s'il n'y en a pas encore
 };
 
 type Cache = { lancements: Lancement[]; recupereLe: number };
+
+// Les liens vidéo du lancement. On met les diffusions officielles en premier
+// (le type vaut alors « Official Webcast »), et on en garde 3 au maximum.
+function convertirVideos(liste: any[] | undefined): Video[] {
+  const videos: Video[] = (liste ?? [])
+    .filter((v) => typeof v?.url === "string")
+    .map((v) => ({
+      url: v.url,
+      auteur: v.publisher ?? v.source ?? "Vidéo",
+      officielle: (v.type?.name ?? "").startsWith("Official"),
+    }));
+  // sort : -1 place a avant b. Les vidéos officielles passent donc devant.
+  videos.sort((a, b) => Number(b.officielle) - Number(a.officielle));
+  return videos.slice(0, 3);
+}
 
 // On ne garde que les informations utiles, avec des noms en français.
 // Le « ?. » évite une erreur quand une partie manque dans la réponse.
@@ -49,6 +74,7 @@ function convertir(l: any): Lancement {
     image: l.image?.image_url ?? null,
     miniature: l.image?.thumbnail_url ?? l.image?.image_url ?? null,
     creditImage: l.image?.credit ?? null,
+    videos: convertirVideos(l.vid_urls),
   };
 }
 

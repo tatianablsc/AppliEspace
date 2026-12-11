@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Modal, ScrollView, View } from "react-native";
+import { Alert, Linking, Modal, ScrollView, View } from "react-native";
 import { Lancement } from "../api/lancements";
 import {
   annulerRappelLancement,
@@ -7,6 +7,7 @@ import {
   programmerRappelLancement,
   rappelsProgrammes,
 } from "../notifications/notifications";
+import BoutonEnvoyer from "../partage/BoutonEnvoyer";
 import { ARRONDIS, ESPACES, POLICES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 import CompteARebours from "./CompteARebours";
@@ -93,7 +94,9 @@ export default function FicheLancement({ lancement, onFermer }: Props) {
             </View>
 
             <Carte couleurBord={couleurs.attention} style={{ alignItems: "center" }}>
-              <Texte variante="etiquette">Décollage dans</Texte>
+              <Texte variante="etiquette">
+                {new Date(lancement.date).getTime() > Date.now() ? "Décollage dans" : "Depuis le décollage"}
+              </Texte>
               <CompteARebours
                 date={new Date(lancement.date)}
                 style={{
@@ -113,6 +116,55 @@ export default function FicheLancement({ lancement, onFermer }: Props) {
                 style={{ alignSelf: "center", marginTop: ESPACES.xs }}
               />
             </Carte>
+
+            {/* Les diffusions en direct (YouTube, X...). Elles apparaissent
+                souvent seulement quelques jours avant le décollage. */}
+            <Carte style={{ gap: ESPACES.s }}>
+              <Texte variante="etiquette" couleur={couleurs.attention}>
+                Regarder en direct
+              </Texte>
+              {lancement.videos.length === 0 ? (
+                <Texte variante="petit">
+                  Pas encore de vidéo annoncée. Les liens arrivent en général quelques jours avant le
+                  décollage.
+                </Texte>
+              ) : (
+                lancement.videos.map((video, index) => (
+                  <Bouton
+                    key={video.url}
+                    titre={video.officielle ? `${video.auteur} (officiel)` : video.auteur}
+                    icone="play-circle-outline"
+                    // La première vidéo (l'officielle s'il y en a une) est mise en avant.
+                    variante={index === 0 ? "principal" : "secondaire"}
+                    petit
+                    large
+                    // Ouvre le lien dans l'appli YouTube ou X si elle est installée,
+                    // sinon dans le navigateur.
+                    onPress={() =>
+                      Linking.openURL(video.url).catch(() =>
+                        Alert.alert("Vidéo", "Impossible d'ouvrir ce lien.")
+                      )
+                    }
+                  />
+                ))
+              )}
+            </Carte>
+
+            {/* Envoyer ce lancement à un ami (messagerie de l'appli) */}
+            <BoutonEnvoyer
+              type="lancement"
+              donnees={{
+                id: lancement.id,
+                nom: lancement.nom,
+                date: lancement.date,
+                agence: lancement.agence,
+              }}
+              apercu={`Lancement : ${lancement.nom}`}
+              texte={(prenom) =>
+                `Coucou${prenom ? ` ${prenom}` : ""} ! La fusée ${lancement.nom} décolle ` +
+                `${formaterDateLancement(lancement.date)}. On regarde le direct ensemble ?`
+              }
+            />
 
             {rubrique("Date prévue", formaterDateLancement(lancement.date))}
             {rubrique("Fusée", lancement.fusee)}
