@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Modal, Platform, Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Modal, Pressable, Text, View } from "react-native";
+import { POLICES } from "../theme/design";
+import EnteteFenetre from "./ui/EnteteFenetre";
 import { useCompte } from "../compte/Compte";
 import EcranCompte from "../compte/EcranCompte";
 import { useMessagesNonLus } from "../notifications/EcouteMessages";
@@ -13,14 +14,13 @@ import { useModeNuit } from "../theme/ModeNuit";
 // - l'enveloppe (seulement si on est connecté) : ouvre directement les
 //   messages, avec un rond rouge qui compte les messages non lus.
 export default function BoutonCompte() {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { session } = useCompte();
   const [ouvert, setOuvert] = useState(false);
   const [onglet, setOnglet] = useState<"carnet" | "messages">("carnet");
   const { nonLus } = useMessagesNonLus();
-  const marges = useSafeAreaInsets();
 
-  const couleurIcone = modeNuit ? couleurs.texte : couleurs.accent;
+  const couleurIcone = couleurs.accentTexte;
 
   return (
     <>
@@ -61,12 +61,12 @@ export default function BoutonCompte() {
                   height: 18,
                   borderRadius: 9,
                   paddingHorizontal: 4,
-                  backgroundColor: modeNuit ? couleurs.texte : "#FF3B30",
+                  backgroundColor: couleurs.rose,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Text style={{ color: couleurs.fond, fontSize: 11, fontWeight: "bold" }}>
+                <Text style={{ color: couleurs.fond, fontSize: 11, fontFamily: POLICES.texteGras }}>
                   {nonLus.length > 9 ? "9+" : nonLus.length}
                 </Text>
               </View>
@@ -84,25 +84,7 @@ export default function BoutonCompte() {
         onRequestClose={() => setOuvert(false)}
       >
         <View style={{ flex: 1, backgroundColor: couleurs.fond }}>
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              paddingHorizontal: 16,
-              paddingTop: Platform.OS === "ios" ? 16 : marges.top + 8,
-              paddingBottom: 8,
-              borderBottomWidth: 1,
-              borderBottomColor: couleurs.bordure,
-            }}
-          >
-            <Text style={{ color: couleurs.texte, fontSize: 17, fontWeight: "bold" }}>
-              Mon compte
-            </Text>
-            <Pressable onPress={() => setOuvert(false)} hitSlop={10} accessibilityLabel="Fermer">
-              <Text style={{ color: couleurIcone, fontSize: 17 }}>Fermer</Text>
-            </Pressable>
-          </View>
+          <EnteteFenetre titre="Mon compte" onFermer={() => setOuvert(false)} />
           <EcranCompte ongletInitial={onglet} />
         </View>
       </Modal>

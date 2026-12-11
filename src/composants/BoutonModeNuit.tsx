@@ -17,7 +17,7 @@ export default function BoutonModeNuit() {
       <Ionicons
         name={modeNuit ? "moon" : "moon-outline"}
         size={22}
-        color={modeNuit ? couleurs.texte : couleurs.accent}
+        color={couleurs.accentTexte}
       />
     </Pressable>
   );
