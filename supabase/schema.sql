@@ -234,3 +234,8 @@ create policy "on envoie en son nom, seulement a ses amis"
     expediteur_id = auth.uid()
     and public.sont_amis(expediteur_id, destinataire_id)
   );
+
+-- =========================================================
+-- REALTIME : l'appli est prévenue des nouveaux messages
+-- =========================================================
+alter publication supabase_realtime add table public.messages;
