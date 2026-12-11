@@ -71,7 +71,7 @@ create table public.observations (
   id bigint generated always as identity primary key,
   utilisateur_id uuid not null default auth.uid()
     references public.profils (id) on delete cascade,
-  categorie text not null check (categorie in ('iss', 'planete', 'etoile', 'autre')),
+  categorie text not null check (categorie in ('iss', 'planete', 'etoile', 'constellation', 'autre')),
   objet text not null,
   note text,
   latitude double precision,
