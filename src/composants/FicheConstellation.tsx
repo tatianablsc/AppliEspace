@@ -98,6 +98,7 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
               <>
                 {rubrique("Comment la repérer", texte.reperer)}
                 {rubrique("Son étoile la plus brillante", texte.etoile)}
+                {rubrique("Son origine", texte.origine)}
                 {rubrique("Sa légende", texte.legende)}
               </>
             ) : (
@@ -107,7 +108,8 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
             )}
 
             <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
-              Code officiel de l'Union astronomique internationale : {constellation.id}
+              Code officiel : {constellation.id}. La liste des 88 constellations a été fixée
+              en 1922 par l'Union astronomique internationale, et leurs frontières en 1930.
             </Text>
           </ScrollView>
         )}
