@@ -40,11 +40,18 @@ export async function autoriserNotifications(): Promise<boolean> {
 }
 
 // Notification immédiate pour un nouveau message.
-export async function notifierMessage(expediteur: string, texte: string, cache: boolean) {
+// « autre » : un titre et un texte précis, pour les messages cachés dans
+// une constellation et les regards croisés.
+export async function notifierMessage(
+  expediteur: string,
+  texte: string,
+  cache: boolean,
+  autre?: { titre: string; texte: string }
+) {
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: cache ? `Message caché sous l'ISS de ${expediteur}` : `Nouveau message de ${expediteur}`,
-      body: cache ? "Il s'ouvrira pendant le prochain passage de l'ISS au-dessus de toi." : texte,
+      title: autre?.titre ?? (cache ? `Message caché sous l'ISS de ${expediteur}` : `Nouveau message de ${expediteur}`),
+      body: autre?.texte ?? (cache ? "Il s'ouvrira pendant le prochain passage de l'ISS au-dessus de toi." : texte),
     },
     trigger: Platform.OS === "android" ? { channelId: CANAL } : null, // null : tout de suite
   });

@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { marquerOuvert } from "../api/messages";
+import { DonneesMessage, marquerOuvert, TypeMessage } from "../api/messages";
 import { supabase } from "../api/supabase";
 import { useCompte } from "../compte/Compte";
 import {
@@ -15,7 +15,47 @@ export type MessageNonLu = {
   expediteur: string; // pseudo
   contenu: string;
   cache: boolean; // caché sous l'ISS
+  cacheConstellation: boolean; // caché dans la constellation du message
+  type: TypeMessage;
+  donnees: DonneesMessage;
 };
+
+// Les colonnes d'un message telles que Supabase les renvoie.
+type LigneMessage = {
+  id: number;
+  contenu: string;
+  type: TypeMessage;
+  donnees: DonneesMessage;
+  cache_sous_iss: boolean;
+  cache_constellation: boolean;
+};
+
+function versNonLu(m: LigneMessage, expediteur: string): MessageNonLu {
+  return {
+    id: m.id,
+    expediteur,
+    contenu: m.contenu,
+    cache: m.cache_sous_iss,
+    cacheConstellation: m.cache_constellation,
+    type: m.type,
+    donnees: m.donnees,
+  };
+}
+
+// Le titre et le texte de la notification, sans dévoiler un message caché.
+function texteNotification(m: MessageNonLu): { titre: string; texte: string } | undefined {
+  const nom = (m.donnees as { nom?: string } | null)?.nom ?? "une constellation";
+  if (m.cacheConstellation) {
+    return {
+      titre: `Message caché dans ${nom} de ${m.expediteur}`,
+      texte: `Vise ${nom} avec le Viseur pour l'ouvrir.`,
+    };
+  }
+  if (m.type === "regard") {
+    return { titre: `Regards croisés avec ${m.expediteur} !`, texte: m.contenu };
+  }
+  return undefined;
+}
 
 type ValeurMessages = {
   nonLus: MessageNonLu[];
@@ -51,17 +91,17 @@ export function FournisseurMessages({ children }: { children: ReactNode }) {
     //    du prochain passage de l'ISS.
     supabase
       .from("messages")
-      .select("id, contenu, cache_sous_iss, expediteur:profils!messages_expediteur_id_fkey(pseudo)")
+      .select(
+        "id, contenu, type, donnees, cache_sous_iss, cache_constellation, " +
+          "expediteur:profils!messages_expediteur_id_fkey(pseudo)"
+      )
       .eq("destinataire_id", monId)
       .is("ouvert_le", null)
       .order("envoye_le", { ascending: false })
       .then(({ data }) => {
-        const liste: MessageNonLu[] = ((data ?? []) as any[]).map((m) => ({
-          id: m.id,
-          expediteur: m.expediteur?.pseudo ?? "un ami",
-          contenu: m.contenu,
-          cache: m.cache_sous_iss,
-        }));
+        const liste: MessageNonLu[] = ((data ?? []) as any[]).map((m) =>
+          versNonLu(m, m.expediteur?.pseudo ?? "un ami")
+        );
         setNonLus(liste);
         liste
           .filter((m) => m.cache)
@@ -77,13 +117,13 @@ export function FournisseurMessages({ children }: { children: ReactNode }) {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `destinataire_id=eq.${monId}` },
         async (evenement) => {
-          const m = evenement.new as { id: number; expediteur_id: string; contenu: string; cache_sous_iss: boolean };
+          const m = evenement.new as LigneMessage & { expediteur_id: string };
           const expediteur = await pseudoDe(m.expediteur_id);
-          setNonLus((liste) => [
-            { id: m.id, expediteur, contenu: m.contenu, cache: m.cache_sous_iss },
-            ...liste.filter((x) => x.id !== m.id),
-          ]);
-          await notifierMessage(expediteur, m.contenu, m.cache_sous_iss).catch(() => {});
+          const nouveau = versNonLu(m, expediteur);
+          setNonLus((liste) => [nouveau, ...liste.filter((x) => x.id !== m.id)]);
+          await notifierMessage(expediteur, m.contenu, m.cache_sous_iss, texteNotification(nouveau)).catch(
+            () => {}
+          );
           if (m.cache_sous_iss) {
             await programmerNotificationIss(m.id, expediteur).catch(() => {});
           }
