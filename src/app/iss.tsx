@@ -1,13 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import { getTleIss } from "../api/iss";
 import { getMaPosition, Lieu } from "../api/localisation";
 import {
@@ -18,7 +11,7 @@ import {
   Passage,
   PositionIss,
 } from "../astro/passages";
-import Bouton from "../composants/Bouton";
+import { Carte, Chargement, EtatVide, Onglets, Pastille, Texte } from "../composants/ui";
 import {
   formaterHeure,
   formaterJour,
@@ -26,11 +19,12 @@ import {
   texteDuPassage,
 } from "../partage/partagerPassage";
 import BoutonEnvoyer from "../partage/BoutonEnvoyer";
+import { ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 import { SatRec } from "satellite.js";
 
 export default function Iss() {
-  const { modeNuit, couleurs } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const [satellite, setSatellite] = useState<SatRec | null>(null);
   const [lieu, setLieu] = useState<Lieu | null>(null);
   const [passages, setPassages] = useState<Passage[]>([]);
@@ -71,29 +65,18 @@ export default function Iss() {
   }, [satellite]);
 
   if (chargement) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
-        <ActivityIndicator size="large" color={couleurs.texte} />
-        <Text style={{ color: couleurs.texteSecondaire }}>
-          Calcul des passages de l'ISS…
-        </Text>
-      </View>
-    );
+    return <Chargement texte="Calcul des passages de l'ISS…" />;
   }
 
   if (erreur) {
     return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 24,
-          gap: 16,
-        }}
-      >
-        <Text style={{ textAlign: "center", color: couleurs.texte }}>{erreur}</Text>
-        <Bouton titre="Réessayer" onPress={charger} />
+      <View style={{ flex: 1, justifyContent: "center", padding: ESPACES.l }}>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de calculer les passages"
+          texte={erreur}
+          action={{ titre: "Réessayer", onPress: charger }}
+        />
       </View>
     );
   }
@@ -106,120 +89,117 @@ export default function Iss() {
     <FlatList
       data={liste}
       keyExtractor={(passage) => passage.debut.toISOString()}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.m, paddingBottom: ESPACES.l * 2 }}
       ListHeaderComponent={
-        <View style={{ gap: 12, marginBottom: 4 }}>
+        <View style={{ gap: ESPACES.m }}>
           {positionIss && (
-            <View
-              style={{
-                backgroundColor: couleurs.carte,
-                borderRadius: 12,
-                padding: 16,
-                gap: 4,
-              }}
-            >
-              <Text style={{ color: couleurs.texte, fontWeight: "bold", fontSize: 16 }}>
-                L'ISS en ce moment
-              </Text>
-              <Text style={{ color: couleurs.texte }}>
+            <Carte couleurBord={couleurs.positif}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+                {/* Petit point vert : la position est mise à jour en direct */}
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: couleurs.positif }} />
+                <Texte variante="etiquette" couleur={couleurs.positif}>
+                  L'ISS en direct
+                </Texte>
+              </View>
+              <View style={{ flexDirection: "row", gap: ESPACES.m }}>
+                <Chiffre valeur={`${Math.round(positionIss.altitude)}`} unite="km d'altitude" />
+                <Chiffre
+                  valeur={Math.round(positionIss.vitesse).toLocaleString("fr-FR")}
+                  unite="km/h"
+                />
+              </View>
+              <Texte variante="petit">
                 Latitude {positionIss.latitude.toFixed(2)}° · Longitude{" "}
                 {positionIss.longitude.toFixed(2)}°
-              </Text>
-              <Text style={{ color: couleurs.texteSecondaire }}>
-                {Math.round(positionIss.altitude)} km d'altitude ·{" "}
-                {Math.round(positionIss.vitesse).toLocaleString("fr-FR")} km/h
-              </Text>
-            </View>
+              </Texte>
+            </Carte>
           )}
 
-          <Text style={{ color: couleurs.texte, fontSize: 18, fontWeight: "bold" }}>
-            Prochains passages {lieu?.nom ? `à ${lieu.nom}` : "au-dessus de toi"}
-          </Text>
-
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Text style={{ color: couleurs.texte, flex: 1 }}>
-              Seulement ceux visibles à l'œil nu
-            </Text>
-            <Switch
-              value={seulementVisibles}
-              onValueChange={setSeulementVisibles}
-              trackColor={{ true: modeNuit ? couleurs.accent : undefined }}
-            />
+          <View style={{ marginTop: ESPACES.s }}>
+            <Texte variante="titre">Prochains passages</Texte>
+            <Texte variante="petit">{lieu?.nom ? `À ${lieu.nom}` : "Au-dessus de toi"}, sur 5 jours</Texte>
           </View>
+
+          <Onglets
+            options={[
+              { valeur: "visibles", libelle: "Visibles à l'œil nu" },
+              { valeur: "tous", libelle: "Tous" },
+            ]}
+            valeur={seulementVisibles ? "visibles" : "tous"}
+            onChange={(v) => setSeulementVisibles(v === "visibles")}
+          />
         </View>
       }
       ListEmptyComponent={
-        <Text style={{ color: couleurs.texteSecondaire, textAlign: "center", marginTop: 24 }}>
-          {seulementVisibles
-            ? "Aucun passage visible à l'œil nu dans les 5 prochains jours. Désactive le filtre pour voir tous les passages."
-            : "Aucun passage dans les 5 prochains jours."}
-        </Text>
+        <EtatVide
+          icone="eye-off-outline"
+          titre={seulementVisibles ? "Aucun passage visible" : "Aucun passage"}
+          texte={
+            seulementVisibles
+              ? "Pas de passage visible à l'œil nu dans les 5 prochains jours. Choisis « Tous » pour voir tous les passages."
+              : "Aucun passage dans les 5 prochains jours."
+          }
+        />
       }
       renderItem={({ item }) => (
-        <View
-          style={{
-            backgroundColor: couleurs.carte,
-            borderRadius: 12,
-            padding: 16,
-            gap: 6,
-          }}
-        >
+        <Carte style={{ flexDirection: "row", gap: ESPACES.m, alignItems: "center" }}>
+          {/* L'heure en grand, à gauche */}
           <View
             style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
               alignItems: "center",
+              paddingRight: ESPACES.m,
+              borderRightWidth: 1,
+              borderRightColor: couleurs.bordure,
             }}
           >
-            <Text style={{ color: couleurs.texte, fontWeight: "bold", fontSize: 16 }}>
-              {formaterJour(item.debut)}
-            </Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              {item.visible && (
-                <Text style={{ color: modeNuit ? couleurs.texte : "#34C759", fontWeight: "bold" }}>
-                  Visible
-                </Text>
-              )}
-              <Pressable
-                onPress={() => partagerPassage(item, lieu?.nom ?? null)}
-                hitSlop={10}
-                accessibilityLabel="Partager ce passage"
-              >
-                <Ionicons
-                  name="share-outline"
-                  size={20}
-                  color={modeNuit ? couleurs.texte : couleurs.accent}
-                />
-              </Pressable>
-              <BoutonEnvoyer
-                petit
-                type="passage_iss"
-                donnees={{
-                  debut: item.debut.toISOString(),
-                  fin: item.fin.toISOString(),
-                  direction: direction(item.azimutDebut),
-                  ville: lieu?.nom ?? null,
-                }}
-                apercu={`Passage de l'ISS ${formaterJour(item.debut)} à ${formaterHeure(item.debut)}`}
-                texte={(prenom) => texteDuPassage(item, lieu?.nom ?? null, prenom)}
-              />
-            </View>
+            <Texte variante="titre" couleur={item.visible ? couleurs.positif : couleurs.texteSecondaire}>
+              {formaterHeure(item.debut)}
+            </Texte>
+            <Texte variante="petit">à {formaterHeure(item.fin)}</Texte>
           </View>
-          <Text style={{ color: couleurs.texte }}>
-            De {formaterHeure(item.debut)} à {formaterHeure(item.fin)}
-          </Text>
-          <Text style={{ color: couleurs.texteSecondaire }}>
-            {direction(item.azimutDebut)} → {direction(item.azimutFin)} · hauteur max{" "}
-            {Math.round(item.hauteurMax)}°
-          </Text>
-        </View>
+
+          <View style={{ flex: 1, gap: ESPACES.xs }}>
+            <Texte variante="gras">{formaterJour(item.debut)}</Texte>
+            <Texte variante="petit">
+              {direction(item.azimutDebut)} → {direction(item.azimutFin)} · jusqu'à{" "}
+              {Math.round(item.hauteurMax)}°
+            </Texte>
+            {item.visible && <Pastille libelle="Visible" icone="eye-outline" couleur={couleurs.positif} />}
+          </View>
+
+          <View style={{ gap: ESPACES.m, alignItems: "center" }}>
+            <Pressable
+              onPress={() => partagerPassage(item, lieu?.nom ?? null)}
+              hitSlop={10}
+              accessibilityLabel="Partager ce passage"
+            >
+              <Ionicons name="share-outline" size={20} color={couleurs.accentTexte} />
+            </Pressable>
+            <BoutonEnvoyer
+              petit
+              type="passage_iss"
+              donnees={{
+                debut: item.debut.toISOString(),
+                fin: item.fin.toISOString(),
+                direction: direction(item.azimutDebut),
+                ville: lieu?.nom ?? null,
+              }}
+              apercu={`Passage de l'ISS ${formaterJour(item.debut)} à ${formaterHeure(item.debut)}`}
+              texte={(prenom) => texteDuPassage(item, lieu?.nom ?? null, prenom)}
+            />
+          </View>
+        </Carte>
       )}
     />
+  );
+}
+
+// Un chiffre en grand avec son unité en dessous.
+function Chiffre({ valeur, unite }: { valeur: string; unite: string }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Texte variante="grandTitre">{valeur}</Texte>
+      <Texte variante="petit">{unite}</Texte>
+    </View>
   );
 }
