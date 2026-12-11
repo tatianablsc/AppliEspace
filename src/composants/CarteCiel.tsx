@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
+import { Visee } from "../api/messages";
 import { Ciel, Direction, NomConstellation, ObjetCiel } from "../astro/ciel";
 import { Repere } from "../capteurs/useOrientation";
 import { ARRONDIS, ESPACES, POLICES, TAILLES } from "../theme/design";
@@ -17,6 +19,9 @@ type Props = {
   modeNuit: boolean;
   // appelée quand on touche l'encadré de la constellation visée
   onChoisirConstellation: (constellation: NomConstellation) => void;
+  // appelée quand ce qu'on vise au centre de l'écran change
+  // (pour les messages cachés dans une constellation et les regards croisés)
+  onViser?: (visee: Visee) => void;
 };
 
 // Projette une direction du ciel sur l'écran, comme le fait l'objectif
@@ -104,6 +109,7 @@ export default function CarteCiel({
   correction,
   modeNuit,
   onChoisirConstellation,
+  onViser,
 }: Props) {
   const cx = largeur / 2;
   const cy = hauteur / 2;
@@ -261,6 +267,21 @@ export default function CarteCiel({
   }
 
   const couleurViseur = couleurOr;
+
+  // Ce qu'on vise vraiment : l'étoile nommée sous le cercle de visée, et la
+  // constellation dont le nom est assez près du centre (moins de 30 % de
+  // la largeur de l'écran).
+  const etoileVisee = plusProche?.nom ? { id: plusProche.id, nom: plusProche.nom } : null;
+  const constellationVisee =
+    constellationCentre && distanceConstellation < largeur * 0.3
+      ? { id: constellationCentre.id, nom: constellationCentre.nom }
+      : null;
+
+  // On prévient le Viseur seulement quand la visée change (pas à chaque
+  // mouvement du téléphone, sinon ce serait 20 fois par seconde).
+  useEffect(() => {
+    onViser?.({ etoile: etoileVisee, constellation: constellationVisee });
+  }, [etoileVisee?.id, constellationVisee?.id]);
 
   return (
     // box-none : cette vue laisse passer les appuis (pour glisser le doigt),

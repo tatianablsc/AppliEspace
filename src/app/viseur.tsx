@@ -12,6 +12,9 @@ import { useOrientation } from "../capteurs/useOrientation";
 import CarteCiel from "../composants/CarteCiel";
 import FicheConstellation from "../composants/FicheConstellation";
 import { useModeNuit } from "../theme/ModeNuit";
+import { Visee } from "../api/messages";
+import FenetreSurprise from "../composants/FenetreSurprise";
+import { useVisee } from "../partage/useVisee";
 
 export default function Viseur() {
   const { modeNuit, couleurs } = useModeNuit();
@@ -26,6 +29,10 @@ export default function Viseur() {
   const [correction, setCorrection] = useState(0);
   // La constellation dont la fiche est ouverte (null = fiche fermée).
   const [constellationChoisie, setConstellationChoisie] = useState<NomConstellation | null>(null);
+  // Ce qu'on vise au centre de l'écran (étoile et constellation).
+  const [visee, setVisee] = useState<Visee | null>(null);
+  // La visée ne compte que si l'écran du Viseur est affiché.
+  const { messageRevele, fermerMessage, regards, fermerRegards } = useVisee(ecranVisible ? visee : null);
 
   // Glisser le doigt de gauche à droite tourne le ciel affiché, pour
   // corriger un petit décalage de la boussole.
@@ -149,6 +156,7 @@ export default function Viseur() {
           correction={correction}
           modeNuit={modeNuit}
           onChoisirConstellation={setConstellationChoisie}
+          onViser={setVisee}
         />
       ) : (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
@@ -194,6 +202,38 @@ export default function Viseur() {
           </Pressable>
         )}
       </View>
+
+      {/* Un message caché dans la constellation visée vient de s'ouvrir */}
+      <FenetreSurprise
+        visible={messageRevele !== null}
+        icone="sparkles-outline"
+        couleur={couleurs.lavande}
+        titre={messageRevele ? `Message de ${messageRevele.expediteur}` : ""}
+        texte={messageRevele?.contenu}
+        onFermer={fermerMessage}
+      >
+        <Texte variante="petit" centre>
+          Il était caché dans {(messageRevele?.donnees as { nom?: string } | null)?.nom ?? "cette constellation"}.
+          Tu l'as trouvé !
+        </Texte>
+        <Bouton titre="Fermer" onPress={fermerMessage} large />
+      </FenetreSurprise>
+
+      {/* Regards croisés : un ou plusieurs amis visent la même chose que moi */}
+      <FenetreSurprise
+        visible={regards.length > 0 && messageRevele === null}
+        icone="eye-outline"
+        couleur={couleurs.lavande}
+        titre="Regards croisés !"
+        texte={
+          regards.length > 0
+            ? `${regards.map((r) => r.pseudo).join(", ")} et toi regardiez ${regards[0].nom} au même moment.`
+            : undefined
+        }
+        onFermer={fermerRegards}
+      >
+        <Bouton titre="Trop bien" onPress={fermerRegards} large />
+      </FenetreSurprise>
 
       <FicheConstellation
         constellation={constellationChoisie}
