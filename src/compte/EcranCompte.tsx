@@ -29,7 +29,7 @@ function traduireErreur(e: unknown): string {
   return message || "Une erreur est survenue.";
 }
 
-export default function Compte() {
+export default function EcranCompte() {
   const { couleurs } = useModeNuit();
   const { session, pseudo, chargement, inscrire, connecter, deconnecter } = useCompte();
 

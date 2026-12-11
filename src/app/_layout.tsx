@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs, useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { FournisseurCompte } from "../compte/Compte";
 import { FournisseurModeNuit, useModeNuit } from "../theme/ModeNuit";
@@ -9,23 +8,16 @@ import BoutonModeNuit from "../composants/BoutonModeNuit";
 
 function Onglets() {
   const { modeNuit, couleurs } = useModeNuit();
-  const router = useRouter();
 
   return (
     <>
       <StatusBar style={modeNuit ? "light" : "auto"} />
       <Tabs
-        // Le bouton retour ramène à l'onglet d'où on vient.
-        backBehavior="history"
         screenOptions={{
           headerStyle: { backgroundColor: couleurs.fond },
           headerTintColor: couleurs.texte,
-          headerRight: () => (
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <BoutonCompte />
-              <BoutonModeNuit />
-            </View>
-          ),
+          headerLeft: () => <BoutonCompte />,
+          headerRight: () => <BoutonModeNuit />,
           tabBarStyle: {
             backgroundColor: couleurs.fond,
             borderTopColor: couleurs.bordure,
@@ -78,29 +70,6 @@ function Onglets() {
             title: "Lancements",
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="rocket-outline" size={size} color={color as string} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="compte"
-          options={{
-            title: "Mon compte",
-            // href: null cache cet écran de la barre d'onglets : on l'ouvre
-            // seulement avec l'icône en haut à droite.
-            href: null,
-            headerLeft: () => (
-              <Pressable
-                onPress={() => router.back()}
-                hitSlop={10}
-                style={{ paddingHorizontal: 16 }}
-                accessibilityLabel="Retour"
-              >
-                <Ionicons
-                  name="chevron-back"
-                  size={24}
-                  color={modeNuit ? couleurs.texte : couleurs.accent}
-                />
-              </Pressable>
             ),
           }}
         />
