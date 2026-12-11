@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { getCatalogue } from "../api/catalogue";
 import { getTleIss } from "../api/iss";
 import { getMaPosition, Lieu } from "../api/localisation";
@@ -13,18 +8,21 @@ import { getNuages } from "../api/meteo";
 import { calculerCeSoir, CeSoir, ObjetAReperer } from "../astro/ceSoir";
 import { calculerPassages, creerSatellite, direction, Passage } from "../astro/passages";
 import { evaluerSoiree, Soiree } from "../astro/soiree";
-import Bouton from "../composants/Bouton";
+import { Carte, Chargement, EtatVide, Texte } from "../composants/ui";
 import { formaterHeure } from "../partage/partagerPassage";
-import { useModeNuit } from "../theme/ModeNuit";
+import { ARRONDIS, ESPACES } from "../theme/design";
+import { Couleurs, useModeNuit } from "../theme/ModeNuit";
 
-function couleurNote(note: number): string {
-  if (note >= 7) return "#34C759";
-  if (note >= 4) return "#FF9500";
-  return "#FF3B30";
+// Couleur de la note : verte si c'est une bonne soirée, orange si c'est
+// moyen, rouge si ce n'est pas la peine de sortir.
+function couleurNote(note: number, couleurs: Couleurs): string {
+  if (note >= 7) return couleurs.positif;
+  if (note >= 4) return couleurs.attention;
+  return couleurs.danger;
 }
 
 export default function Ciel() {
-  const { modeNuit, couleurs } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const [lieu, setLieu] = useState<Lieu | null>(null);
   const [soiree, setSoiree] = useState<Soiree | null>(null);
   const [passageCeSoir, setPassageCeSoir] = useState<Passage | null>(null);
@@ -80,145 +78,194 @@ export default function Ciel() {
   }
 
   if (chargement) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
-        <ActivityIndicator size="large" color={couleurs.texte} />
-        <Text style={{ color: couleurs.texteSecondaire }}>Analyse du ciel de ce soir…</Text>
-      </View>
-    );
+    return <Chargement texte="Analyse du ciel de ce soir…" />;
   }
 
   if (erreur || !soiree) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 16 }}>
-        <Text style={{ textAlign: "center", color: couleurs.texte }}>{erreur}</Text>
-        <Bouton titre="Réessayer" onPress={() => {
-          setChargement(true);
-          charger().finally(() => setChargement(false));
-        }} />
+      <View style={{ flex: 1, justifyContent: "center", padding: ESPACES.l }}>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible d'analyser le ciel"
+          texte={erreur ?? undefined}
+          action={{
+            titre: "Réessayer",
+            onPress: () => {
+              setChargement(true);
+              charger().finally(() => setChargement(false));
+            },
+          }}
+        />
       </View>
     );
   }
 
-  const couleurDuScore = modeNuit ? couleurs.texte : couleurNote(soiree.note);
-
-  const carte = {
-    backgroundColor: couleurs.carte,
-    borderRadius: 12,
-    padding: 16,
-    gap: 4,
-  };
+  const couleurDuScore = couleurNote(soiree.note, couleurs);
 
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.m, paddingBottom: ESPACES.l * 2 }}
       refreshControl={
         <RefreshControl
           refreshing={actualisation}
           onRefresh={actualiser}
-          tintColor={couleurs.texte}
+          tintColor={couleurs.accentTexte}
         />
       }
     >
-      <Text style={{ color: couleurs.texte, fontSize: 22, fontWeight: "bold" }}>
-        Ce soir, je peux observer ?
-      </Text>
-      {lieu?.nom && (
-        <Text style={{ color: couleurs.texteSecondaire }}>À {lieu.nom}</Text>
-      )}
+      {/* La note du soir */}
+      <Carte style={{ alignItems: "center", gap: ESPACES.m, paddingVertical: ESPACES.l }}>
+        <View style={{ alignItems: "center", gap: ESPACES.xs }}>
+          <Texte variante="etiquette">Ce soir</Texte>
+          <Texte variante="titre" centre>
+            Je peux observer ?
+          </Texte>
+          {lieu?.nom && (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs }}>
+              <Ionicons name="location-outline" size={14} color={couleurs.texteSecondaire} />
+              <Texte variante="petit">{lieu.nom}</Texte>
+            </View>
+          )}
+        </View>
 
-      <View style={{ alignItems: "center", gap: 8, marginVertical: 8 }}>
+        {/* Le cercle de la note : un anneau fin autour, un plus épais dedans */}
         <View
           style={{
-            width: 140,
-            height: 140,
-            borderRadius: 70,
-            borderWidth: 8,
-            borderColor: couleurDuScore,
+            width: 156,
+            height: 156,
+            borderRadius: ARRONDIS.rond,
+            borderWidth: 1,
+            borderColor: couleurs.bordure,
             justifyContent: "center",
             alignItems: "center",
           }}
         >
-          <Text style={{ color: couleurDuScore, fontSize: 48, fontWeight: "bold" }}>
-            {soiree.note}
-          </Text>
-          <Text style={{ color: couleurs.texteSecondaire }}>sur 10</Text>
+          <View
+            style={{
+              width: 136,
+              height: 136,
+              borderRadius: ARRONDIS.rond,
+              borderWidth: 6,
+              borderColor: couleurDuScore,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Texte variante="chiffre" couleur={couleurDuScore} style={{ lineHeight: 52 }}>
+              {soiree.note}
+            </Texte>
+            <Texte variante="petit">sur 10</Texte>
+          </View>
         </View>
-        <Text style={{ color: couleurs.texte, fontSize: 16, textAlign: "center" }}>
+
+        <Texte centre style={{ paddingHorizontal: ESPACES.s }}>
           {soiree.phrase}
-        </Text>
+        </Texte>
+      </Carte>
+
+      {/* Nuages et Lune côte à côte */}
+      <View style={{ flexDirection: "row", gap: ESPACES.m }}>
+        <Carte style={{ flex: 1 }}>
+          <Ionicons name="cloud-outline" size={22} color={couleurs.lavande} />
+          <Texte variante="etiquette">Nuages</Texte>
+          <Texte variante="titre">{soiree.nuagesMoyens} %</Texte>
+          <Texte variante="petit">du ciel couvert</Texte>
+        </Carte>
+        <Carte style={{ flex: 1 }}>
+          <Ionicons name="moon-outline" size={22} color={couleurs.accentTexte} />
+          <Texte variante="etiquette">Lune</Texte>
+          <Texte variante="titre">{Math.round(soiree.lune.eclairement * 100)} %</Texte>
+          <Texte variante="petit">{soiree.lune.nom}</Texte>
+        </Carte>
       </View>
 
-      <View style={carte}>
-        <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Nuages</Text>
-        <Text style={{ color: couleurs.texte }}>
-          {soiree.nuagesMoyens} % du ciel couvert en moyenne
-        </Text>
-        {soiree.debutNuit && (
-          <Text style={{ color: couleurs.texteSecondaire }}>
-            Nuit noire à partir de {formaterHeure(soiree.debutNuit)}
-          </Text>
-        )}
-        {soiree.meilleureHeure && (
-          <Text style={{ color: couleurs.texteSecondaire }}>
-            Meilleur moment : vers {formaterHeure(soiree.meilleureHeure)}
-          </Text>
-        )}
-      </View>
+      {(soiree.debutNuit || soiree.meilleureHeure || soiree.lune.eclairement > 0.7) && (
+        <Carte>
+          {soiree.debutNuit && (
+            <LigneInfo icone="time-outline" texte={`Nuit noire à partir de ${formaterHeure(soiree.debutNuit)}`} />
+          )}
+          {soiree.meilleureHeure && (
+            <LigneInfo icone="star-outline" texte={`Meilleur moment : vers ${formaterHeure(soiree.meilleureHeure)}`} />
+          )}
+          {soiree.lune.eclairement > 0.7 && (
+            <LigneInfo icone="alert-circle-outline" texte="La Lune va cacher les étoiles les plus faibles" />
+          )}
+        </Carte>
+      )}
 
-      <View style={carte}>
-        <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Lune</Text>
-        <Text style={{ color: couleurs.texte }}>{soiree.lune.nom}</Text>
-        <Text style={{ color: couleurs.texteSecondaire }}>
-          Éclairée à {Math.round(soiree.lune.eclairement * 100)} %
-          {soiree.lune.eclairement > 0.7
-            ? " : elle va cacher les étoiles les plus faibles"
-            : ""}
-        </Text>
-      </View>
+      {/* L'ISS */}
+      <Carte couleurBord={couleurs.positif}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+          <Ionicons name="globe-outline" size={20} color={couleurs.positif} />
+          <Texte variante="sousTitre">Station spatiale</Texte>
+        </View>
+        {passageCeSoir ? (
+          <>
+            <Texte>
+              Visible à <Texte variante="gras" couleur={couleurs.positif}>{formaterHeure(passageCeSoir.debut)}</Texte>
+            </Texte>
+            <Texte variante="petit">
+              Elle arrive côté {direction(passageCeSoir.azimutDebut)} et monte à{" "}
+              {Math.round(passageCeSoir.hauteurMax)}°
+            </Texte>
+          </>
+        ) : (
+          <Texte variante="petit">Pas de passage visible dans les 24 prochaines heures</Texte>
+        )}
+      </Carte>
 
       {ceSoir && (
         <>
-          <Text style={{ color: couleurs.texte, fontSize: 18, fontWeight: "bold", marginTop: 8 }}>
-            Ce soir dans le ciel
-          </Text>
-          <Text style={{ color: couleurs.texteSecondaire, marginTop: -8 }}>
-            Vers {formaterHeure(ceSoir.heure)}
-          </Text>
-          <ListeObjets titre="Planètes" objets={ceSoir.planetes} vide="Aucune planète visible" />
-          <ListeObjets titre="Constellations les plus hautes" objets={ceSoir.constellations} />
-          <ListeObjets titre="Étoiles brillantes à repérer" objets={ceSoir.etoiles} />
+          <View style={{ marginTop: ESPACES.s }}>
+            <Texte variante="titre">Ce soir dans le ciel</Texte>
+            <Texte variante="petit">Vers {formaterHeure(ceSoir.heure)}</Texte>
+          </View>
+          <ListeObjets
+            titre="Planètes"
+            icone="planet-outline"
+            couleur={couleurs.attention}
+            objets={ceSoir.planetes}
+            vide="Aucune planète visible"
+          />
+          <ListeObjets
+            titre="Constellations les plus hautes"
+            icone="sparkles-outline"
+            couleur={couleurs.lavande}
+            objets={ceSoir.constellations}
+          />
+          <ListeObjets
+            titre="Étoiles brillantes à repérer"
+            icone="star-outline"
+            couleur={couleurs.accentTexte}
+            objets={ceSoir.etoiles}
+          />
         </>
       )}
-
-      <View style={carte}>
-        <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>ISS</Text>
-        {passageCeSoir ? (
-          <>
-            <Text style={{ color: couleurs.texte }}>
-              Visible à {formaterHeure(passageCeSoir.debut)}
-            </Text>
-            <Text style={{ color: couleurs.texteSecondaire }}>
-              Elle arrive côté {direction(passageCeSoir.azimutDebut)} et monte à{" "}
-              {Math.round(passageCeSoir.hauteurMax)}°
-            </Text>
-          </>
-        ) : (
-          <Text style={{ color: couleurs.texteSecondaire }}>
-            Pas de passage visible dans les 24 prochaines heures
-          </Text>
-        )}
-      </View>
     </ScrollView>
+  );
+}
+
+// Une ligne avec une petite icône devant.
+function LigneInfo({ icone, texte }: { icone: keyof typeof Ionicons.glyphMap; texte: string }) {
+  const { couleurs } = useModeNuit();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+      <Ionicons name={icone} size={16} color={couleurs.texteSecondaire} />
+      <Texte style={{ flex: 1 }}>{texte}</Texte>
+    </View>
   );
 }
 
 function ListeObjets({
   titre,
+  icone,
+  couleur,
   objets,
   vide,
 }: {
   titre: string;
+  icone: keyof typeof Ionicons.glyphMap;
+  couleur: string;
   objets: ObjetAReperer[];
   vide?: string;
 }) {
@@ -226,23 +273,34 @@ function ListeObjets({
   if (objets.length === 0 && !vide) return null;
 
   return (
-    <View style={{ backgroundColor: couleurs.carte, borderRadius: 12, padding: 16, gap: 8 }}>
-      <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>{titre}</Text>
+    <Carte>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+        <Ionicons name={icone} size={18} color={couleur} />
+        <Texte variante="sousTitre">{titre}</Texte>
+      </View>
       {objets.length === 0 ? (
-        <Text style={{ color: couleurs.texteSecondaire }}>{vide}</Text>
+        <Texte variante="petit">{vide}</Texte>
       ) : (
-        objets.map((objet) => (
+        objets.map((objet, i) => (
           <View
             key={objet.nom}
-            style={{ flexDirection: "row", justifyContent: "space-between" }}
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              paddingTop: ESPACES.s,
+              // Un trait fin entre les lignes, sauf au-dessus de la première
+              borderTopWidth: i === 0 ? 0 : 1,
+              borderTopColor: couleurs.bordure,
+            }}
           >
-            <Text style={{ color: couleurs.texte }}>{objet.nom}</Text>
-            <Text style={{ color: couleurs.texteSecondaire }}>
+            <Texte>{objet.nom}</Texte>
+            <Texte variante="petit">
               {objet.cote} · {objet.hauteur}°
-            </Text>
+            </Texte>
           </View>
         ))
       )}
-    </View>
+    </Carte>
   );
 }
