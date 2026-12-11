@@ -314,15 +314,23 @@ export default function CarteCiel({
   // L'ISS compte comme « visée » si elle est à moins de 50 px du centre.
   const issVisee = !!(issALEcran && pointIss && Math.hypot(pointIss.x - cx, pointIss.y - cy) < 50);
 
-  // Si l'ISS est au-dessus de l'horizon mais pas à l'écran, une flèche
-  // collée au bord de l'écran montre de quel côté tourner le téléphone.
+  // Si l'ISS n'est pas à l'écran, une flèche collée au bord de l'écran
+  // montre de quel côté tourner le téléphone. Elle est là même quand
+  // l'ISS est sous l'horizon (comme les étoiles, on peut la viser à
+  // travers le sol), mais plus pâle.
   let flecheIss = null;
-  if (iss && iss.hauteur > 0 && !issALEcran) {
+  if (iss && !issALEcran) {
     const v = versTelephone(iss.direction, repere, correction);
     // Direction sur l'écran (y vers le bas, d'où le signe moins).
-    const dx = v.x;
-    const dy = -v.y;
-    const norme = Math.hypot(dx, dy) || 1;
+    let dx = v.x;
+    let dy = -v.y;
+    // Cas rare : l'ISS est pile dans ton dos. On met la flèche en bas
+    // de l'écran pour dire « retourne-toi ».
+    if (Math.hypot(dx, dy) < 0.01) {
+      dx = 0;
+      dy = 1;
+    }
+    const norme = Math.hypot(dx, dy);
     const ux = dx / norme;
     const uy = dy / norme;
     // On avance depuis le centre jusqu'au bord (avec une marge de 40 px).
@@ -342,6 +350,7 @@ export default function CarteCiel({
           height: 48,
           alignItems: "center",
           justifyContent: "center",
+          opacity: iss.hauteur > 0 ? 1 : 0.55,
         }}
       >
         <View style={{ transform: [{ rotate: `${angle}rad` }] }}>
