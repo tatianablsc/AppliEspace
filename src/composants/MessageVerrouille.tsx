@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 import { direction, Passage } from "../astro/passages";
 import { formaterHeure, formaterJour } from "../partage/partagerPassage";
+import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
+import { Bouton, Texte } from "./ui";
 
 type Props = {
   expediteur: string;
@@ -35,59 +37,57 @@ export default function MessageVerrouille({
   erreur,
   onOuvrir,
 }: Props) {
-  const { couleurs, modeNuit } = useModeNuit();
-  const bleu = modeNuit ? couleurs.texte : "#5E5CE6";
-  const vert = modeNuit ? couleurs.texte : "#34C759";
+  const { couleurs } = useModeNuit();
 
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Ionicons name={enCours ? "lock-open" : "lock-closed"} size={20} color={bleu} />
-        <Text style={{ color: bleu, fontWeight: "bold", flex: 1 }}>
+    <View style={{ gap: ESPACES.s }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+        <Ionicons name={enCours ? "lock-open-outline" : "lock-closed-outline"} size={18} color={couleurs.lavande} />
+        <Texte variante="gras" couleur={couleurs.lavande} style={{ flex: 1 }}>
           Message caché sous l'ISS par {expediteur}
-        </Text>
+        </Texte>
       </View>
 
-      {erreur && <Text style={{ color: couleurs.texteSecondaire }}>{erreur}</Text>}
-      {!erreur && !pret && (
-        <Text style={{ color: couleurs.texteSecondaire }}>Calcul du prochain passage de l'ISS…</Text>
-      )}
+      {erreur && <Texte variante="petit">{erreur}</Texte>}
+      {!erreur && !pret && <Texte variante="petit">Calcul du prochain passage de l'ISS…</Texte>}
 
       {/* L'ISS passe en ce moment : on peut ouvrir le message */}
       {enCours && (
-        <Pressable
-          onPress={onOuvrir}
-          style={{ backgroundColor: vert, borderRadius: 10, padding: 12, alignItems: "center", gap: 2 }}
-        >
-          <Text style={{ color: couleurs.fond, fontWeight: "bold", fontSize: 16 }}>
-            L'ISS passe au-dessus de toi : ouvre le message !
-          </Text>
-          <Text style={{ color: couleurs.fond }}>
-            Encore {duree(enCours.fin.getTime() - maintenant)} · regarde côté{" "}
-            {direction(enCours.azimutFin)}
-          </Text>
-        </Pressable>
+        <View style={{ gap: ESPACES.s }}>
+          <Texte variante="gras" couleur={couleurs.positif}>
+            L'ISS passe au-dessus de toi !
+          </Texte>
+          <Texte variante="petit">
+            Encore {duree(enCours.fin.getTime() - maintenant)} · regarde côté {direction(enCours.azimutFin)}
+          </Texte>
+          <Bouton titre="Ouvrir le message" icone="lock-open-outline" onPress={onOuvrir} large />
+        </View>
       )}
 
       {/* Sinon : quand aura lieu le prochain passage */}
       {!enCours && prochain && (
-        <View style={{ backgroundColor: couleurs.fond, borderRadius: 10, padding: 10, gap: 2 }}>
-          <Text style={{ color: couleurs.texte }}>
+        <View
+          style={{
+            backgroundColor: couleurs.champ,
+            borderRadius: ARRONDIS.bouton,
+            padding: ESPACES.m,
+            gap: ESPACES.xs,
+          }}
+        >
+          <Texte variante="petit">
             Il s'ouvrira pendant le prochain passage de l'ISS au-dessus de toi :{" "}
-            <Text style={{ fontWeight: "bold" }}>
+            <Texte variante="petit" couleur={couleurs.texte}>
               {formaterJour(prochain.debut)} à {formaterHeure(prochain.debut)}
-            </Text>
+            </Texte>
             , côté {direction(prochain.azimutDebut)}.
-          </Text>
-          <Text style={{ color: bleu, fontWeight: "bold" }}>
+          </Texte>
+          <Texte variante="titre" couleur={couleurs.lavande}>
             Dans {duree(prochain.debut.getTime() - maintenant)}
-          </Text>
+          </Texte>
         </View>
       )}
       {pret && !enCours && !prochain && (
-        <Text style={{ color: couleurs.texteSecondaire }}>
-          Pas de passage de l'ISS au-dessus de toi dans les 2 prochains jours.
-        </Text>
+        <Texte variante="petit">Pas de passage de l'ISS au-dessus de toi dans les 2 prochains jours.</Texte>
       )}
     </View>
   );

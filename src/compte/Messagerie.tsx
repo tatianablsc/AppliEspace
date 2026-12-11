@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ReactElement, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, View } from "react-native";
 import { listerMessages, Message } from "../api/messages";
-import Bouton from "../composants/Bouton";
 import ImageEspace from "../composants/ImageEspace";
 import MessageVerrouille from "../composants/MessageVerrouille";
 import { formaterHeure, formaterJour } from "../partage/partagerPassage";
 import { useMessagesNonLus } from "../notifications/EcouteMessages";
 import { usePassagesIss } from "../partage/usePassagesIss";
+import { Carte, EtatVide, Texte } from "../composants/ui";
+import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 import { useCompte } from "./Compte";
 
@@ -23,7 +24,7 @@ function formaterDate(iso: string): string {
 // La boîte de réception : messages reçus et envoyés.
 // « entete » est affiché tout en haut de la liste (les infos du compte).
 export default function Messagerie({ entete }: { entete: ReactElement }) {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { session } = useCompte();
   const { marquerLu } = useMessagesNonLus();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -78,63 +79,83 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
     if (iss.enCours) marquer(m);
   }
 
-  const rose = modeNuit ? couleurs.texte : "#FF2D55";
-  const violet = modeNuit ? couleurs.texte : "#AF52DE";
-
   // Le petit encadré qui montre ce qui a été partagé, selon le type.
   function piecesJointe(m: Message) {
     const d = m.donnees as any;
     if (!d) return null;
     if (m.type === "photo") {
       return (
-        <View style={{ gap: 4 }}>
-          <ImageEspace uri={d.url} style={{ width: "100%", height: 180, borderRadius: 8 }} resizeMode="cover" />
-          <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+        <View style={{ gap: ESPACES.xs }}>
+          <ImageEspace
+            uri={d.url}
+            style={{ width: "100%", height: 180, borderRadius: ARRONDIS.bouton }}
+            resizeMode="cover"
+          />
+          <Texte variante="petit">
             {d.titre} · {d.date}
-          </Text>
+          </Texte>
         </View>
       );
     }
+    let icone: keyof typeof Ionicons.glyphMap;
+    let couleur: string;
+    let texte: string;
     if (m.type === "passage_iss") {
       const debut = new Date(d.debut);
-      return (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name="rocket-outline" size={18} color={modeNuit ? couleurs.texte : "#FF9500"} />
-          <Text style={{ color: couleurs.texte, flex: 1 }}>
-            Passage de l'ISS {formaterJour(debut)} à {formaterHeure(debut)}, côté {d.direction}
-            {d.ville ? ` (au-dessus de ${d.ville})` : ""}
-          </Text>
-        </View>
-      );
+      icone = "globe-outline";
+      couleur = couleurs.positif;
+      texte = `Passage de l'ISS ${formaterJour(debut)} à ${formaterHeure(debut)}, côté ${d.direction}${
+        d.ville ? ` (au-dessus de ${d.ville})` : ""
+      }`;
+    } else if (m.type === "constellation") {
+      icone = "sparkles-outline";
+      couleur = couleurs.lavande;
+      texte = `Constellation : ${d.nom}`;
+    } else {
+      return null;
     }
-    if (m.type === "constellation") {
-      return (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Ionicons name="sparkles-outline" size={18} color={rose} />
-          <Text style={{ color: couleurs.texte }}>Constellation : {d.nom}</Text>
-        </View>
-      );
-    }
-    return null;
+    return (
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: ESPACES.s,
+          backgroundColor: couleurs.champ,
+          borderRadius: ARRONDIS.bouton,
+          padding: 12,
+        }}
+      >
+        <Ionicons name={icone} size={18} color={couleur} />
+        <Texte variante="petit" couleur={couleurs.texte} style={{ flex: 1 }}>
+          {texte}
+        </Texte>
+      </View>
+    );
   }
 
   const enteteComplet = (
-    <View style={{ gap: 12, marginBottom: 8 }}>
+    <View style={{ gap: ESPACES.s, marginBottom: ESPACES.s }}>
       {entete}
-      <Text style={{ color: couleurs.texte, fontSize: 22, fontWeight: "bold", marginTop: 8 }}>
-        Mes messages
-        {nombreNonLus > 0 ? ` · ${nombreNonLus} non lu${nombreNonLus > 1 ? "s" : ""}` : ""}
-      </Text>
-      <Text style={{ color: couleurs.texteSecondaire }}>
-        Pour envoyer un message, utilise le bouton « Envoyer à un ami » sur une photo, un
-        passage de l'ISS ou une constellation. Tu ne peux écrire qu'à tes amis (onglet Amis).
-      </Text>
-      {chargement && <ActivityIndicator color={couleurs.texte} />}
+      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: ESPACES.s }}>
+        <Texte variante="titre">Mes messages</Texte>
+        {nombreNonLus > 0 && (
+          <Texte variante="gras" couleur={couleurs.rose}>
+            {nombreNonLus} non lu{nombreNonLus > 1 ? "s" : ""}
+          </Texte>
+        )}
+      </View>
+      <Texte variante="petit">
+        Pour envoyer un message, utilise « Envoyer à un ami » sur une photo, un passage de l'ISS
+        ou une constellation. Tu ne peux écrire qu'à tes amis.
+      </Texte>
+      {chargement && <ActivityIndicator color={couleurs.accentTexte} />}
       {erreur && (
-        <View style={{ gap: 8, alignItems: "flex-start" }}>
-          <Text style={{ color: couleurs.texte }}>{erreur}</Text>
-          <Bouton titre="Réessayer" onPress={charger} />
-        </View>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de charger tes messages"
+          texte={erreur}
+          action={{ titre: "Réessayer", onPress: charger }}
+        />
       )}
     </View>
   );
@@ -144,46 +165,49 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
       data={messages}
       keyExtractor={(m) => String(m.id)}
       ListHeaderComponent={enteteComplet}
-      contentContainerStyle={{ padding: 24, gap: 10, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.s, paddingBottom: ESPACES.l * 2 }}
       onRefresh={charger}
       refreshing={false}
       ListEmptyComponent={
         !chargement && !erreur ? (
-          <Text style={{ color: couleurs.texteSecondaire, textAlign: "center", marginTop: 16 }}>
-            Pas encore de message.
-          </Text>
+          <EtatVide
+            icone="mail-outline"
+            titre="Pas encore de message"
+            texte="Envoie un passage de l'ISS à un ami pour commencer."
+          />
         ) : undefined
       }
       renderItem={({ item }) => {
         const recu = item.destinataire_id === monId;
         const autre = recu ? item.expediteur?.pseudo : item.destinataire?.pseudo;
+        const couleur = recu ? couleurs.rose : couleurs.lavande;
         return (
-          <Pressable
+          <Carte
             onPress={() => ouvrir(item)}
-            style={{
-              backgroundColor: couleurs.carte,
-              borderRadius: 12,
-              padding: 12,
-              gap: 8,
-              borderLeftWidth: 4,
-              borderLeftColor: recu ? rose : violet,
-            }}
+            // Un message pas encore lu a un contour de couleur.
+            style={nonLu(item) ? { borderColor: couleurs.rose } : undefined}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons
-                name={recu ? "arrow-down-circle" : "arrow-up-circle"}
-                size={20}
-                color={recu ? rose : violet}
-              />
-              <Text style={{ color: couleurs.texte, fontWeight: "bold", flex: 1 }}>
-                {recu ? `De ${autre ?? "?"}` : `À ${autre ?? "?"}`}
-              </Text>
-              <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
-                {formaterDate(item.envoye_le)}
-              </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+              {/* Rond avec une flèche : vers le bas = reçu, vers le haut = envoyé */}
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: ARRONDIS.rond,
+                  backgroundColor: couleurs.champ,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name={recu ? "arrow-down" : "arrow-up"} size={18} color={couleur} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Texte variante="gras">{recu ? `De ${autre ?? "?"}` : `À ${autre ?? "?"}`}</Texte>
+                <Texte variante="petit">{formaterDate(item.envoye_le)}</Texte>
+              </View>
               {/* Point de couleur : message reçu pas encore ouvert */}
               {nonLu(item) && (
-                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: rose }} />
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: couleurs.rose }} />
               )}
             </View>
             {verrouille(item) ? (
@@ -199,22 +223,22 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
             ) : (
               <>
                 {item.cache_sous_iss && (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Ionicons name="planet" size={16} color={modeNuit ? couleurs.texte : "#5E5CE6"} />
-                    <Text style={{ color: modeNuit ? couleurs.texte : "#5E5CE6", fontSize: 12, fontWeight: "bold" }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs }}>
+                    <Ionicons name="lock-open-outline" size={14} color={couleurs.lavande} />
+                    <Texte variante="petit" couleur={couleurs.lavande}>
                       {recu
                         ? "Ouvert pendant un passage de l'ISS"
                         : item.ouvert_le
                           ? "Caché sous l'ISS · ouvert par ton ami"
                           : "Caché sous l'ISS · pas encore ouvert"}
-                    </Text>
+                    </Texte>
                   </View>
                 )}
-                <Text style={{ color: couleurs.texte, lineHeight: 20 }}>{item.contenu}</Text>
+                <Texte>{item.contenu}</Texte>
                 {piecesJointe(item)}
               </>
             )}
-          </Pressable>
+          </Carte>
         );
       }}
     />
