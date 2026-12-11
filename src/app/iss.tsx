@@ -11,7 +11,7 @@ import {
   Passage,
   PositionIss,
 } from "../astro/passages";
-import { Carte, Chargement, EtatVide, Onglets, Pastille, Texte } from "../composants/ui";
+import { Carte, Chargement, EtatVide, Onglets, Pastille, Texte, TitreOrne } from "../composants/ui";
 import {
   formaterHeure,
   formaterJour,
@@ -93,7 +93,7 @@ export default function Iss() {
       ListHeaderComponent={
         <View style={{ gap: ESPACES.m }}>
           {positionIss && (
-            <Carte couleurBord={couleurs.positif}>
+            <Carte orne couleurBord={couleurs.positif}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
                 {/* Petit point vert : la position est mise à jour en direct */}
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: couleurs.positif }} />
@@ -115,10 +115,10 @@ export default function Iss() {
             </Carte>
           )}
 
-          <View style={{ marginTop: ESPACES.s }}>
-            <Texte variante="titre">Prochains passages</Texte>
-            <Texte variante="petit">{lieu?.nom ? `À ${lieu.nom}` : "Au-dessus de toi"}, sur 5 jours</Texte>
-          </View>
+          <TitreOrne
+            titre="Prochains passages"
+            sousTitre={`${lieu?.nom ? `À ${lieu.nom}` : "Au-dessus de toi"}, sur 5 jours`}
+          />
 
           <Onglets
             options={[
