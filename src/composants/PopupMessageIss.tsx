@@ -1,15 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, View } from "react-native";
 import { direction } from "../astro/passages";
 import { MessageNonLu, useMessagesNonLus } from "../notifications/EcouteMessages";
 import { usePassagesIss } from "../partage/usePassagesIss";
+import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
+import { Bouton, Texte } from "./ui";
 
 // Fenêtre qui s'affiche par-dessus l'appli, sur n'importe quel onglet,
 // quand l'ISS passe au-dessus de nous et qu'un message caché attend.
 export default function PopupMessageIss() {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { nonLus, marquerLu } = useMessagesNonLus();
   const caches = nonLus.filter((m) => m.cache);
   const iss = usePassagesIss(caches.length > 0);
@@ -30,8 +32,6 @@ export default function PopupMessageIss() {
   const enAttente = caches[0] ?? null;
   const visible = revele !== null || (iss.enCours !== null && enAttente !== null && ignore !== debutPassage);
 
-  const bleu = modeNuit ? couleurs.texte : "#5E5CE6";
-  const vert = modeNuit ? couleurs.texte : "#34C759";
 
   function ouvrir() {
     if (!enAttente) return;
@@ -42,46 +42,71 @@ export default function PopupMessageIss() {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setRevele(null)}>
       {/* Fond sombre transparent derrière la fenêtre */}
-      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 24 }}>
-        <View style={{ backgroundColor: couleurs.fond, borderRadius: 20, padding: 20, gap: 14, borderWidth: 2, borderColor: bleu }}>
-          <View style={{ alignItems: "center", gap: 6 }}>
-            <Ionicons name={revele ? "mail-open" : "planet"} size={44} color={bleu} />
-            <Text style={{ color: couleurs.texte, fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
+      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center", padding: ESPACES.l }}>
+        <View
+          style={{
+            backgroundColor: couleurs.fond,
+            borderRadius: ARRONDIS.carte + 4,
+            padding: ESPACES.l,
+            gap: ESPACES.m,
+            borderWidth: 1,
+            borderColor: couleurs.accentTexte,
+          }}
+        >
+          <View style={{ alignItems: "center", gap: ESPACES.s }}>
+            {/* Icône dans deux cercles, un plein et un en pointillés */}
+            <View
+              style={{
+                width: 84,
+                height: 84,
+                borderRadius: ARRONDIS.rond,
+                borderWidth: 1,
+                borderStyle: "dashed",
+                borderColor: couleurs.accentTexte,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <View
+                style={{
+                  width: 66,
+                  height: 66,
+                  borderRadius: ARRONDIS.rond,
+                  borderWidth: 1.5,
+                  borderColor: couleurs.accentTexte,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name={revele ? "mail-open-outline" : "planet-outline"} size={32} color={couleurs.accentTexte} />
+              </View>
+            </View>
+            <Texte variante="titre" centre>
               {revele ? `Message de ${revele.expediteur}` : "L'ISS passe au-dessus de toi !"}
-            </Text>
+            </Texte>
           </View>
 
           {revele ? (
             <>
-              <Text style={{ color: couleurs.texte, fontSize: 16, lineHeight: 24, textAlign: "center" }}>
+              <Texte centre style={{ fontSize: 16, lineHeight: 24 }}>
                 {revele.contenu}
-              </Text>
-              <Pressable
+              </Texte>
+              <Bouton
+                titre={caches.length > 0 ? "Message suivant" : "Fermer"}
                 onPress={() => setRevele(null)}
-                style={{ backgroundColor: bleu, borderRadius: 12, padding: 12, alignItems: "center" }}
-              >
-                <Text style={{ color: couleurs.fond, fontWeight: "bold" }}>
-                  {caches.length > 0 ? "Message suivant" : "Fermer"}
-                </Text>
-              </Pressable>
+                large
+              />
             </>
           ) : (
             enAttente &&
             iss.enCours && (
               <>
-                <Text style={{ color: couleurs.texte, textAlign: "center", lineHeight: 22 }}>
+                <Texte centre secondaire>
                   {enAttente.expediteur} t'a caché un message sous l'ISS. Il ne peut s'ouvrir que
                   maintenant, pendant son passage. Regarde le ciel côté {direction(iss.enCours.azimutFin)} !
-                </Text>
-                <Pressable
-                  onPress={ouvrir}
-                  style={{ backgroundColor: vert, borderRadius: 12, padding: 14, alignItems: "center" }}
-                >
-                  <Text style={{ color: couleurs.fond, fontWeight: "bold", fontSize: 16 }}>Ouvrir le message</Text>
-                </Pressable>
-                <Pressable onPress={() => setIgnore(debutPassage)} style={{ alignItems: "center" }}>
-                  <Text style={{ color: couleurs.texteSecondaire }}>Plus tard</Text>
-                </Pressable>
+                </Texte>
+                <Bouton titre="Ouvrir le message" icone="lock-open-outline" onPress={ouvrir} large />
+                <Bouton titre="Plus tard" variante="discret" onPress={() => setIgnore(debutPassage)} large />
               </>
             )
           )}
