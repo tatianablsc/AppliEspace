@@ -103,7 +103,7 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
       </Text>
       <Text style={{ color: couleurs.texteSecondaire }}>
         Pour envoyer un message, utilise le bouton « Envoyer à un ami » sur une photo, un
-        passage de l'ISS ou une constellation.
+        passage de l'ISS ou une constellation. Tu ne peux écrire qu'à tes amis (onglet Amis).
       </Text>
       {chargement && <ActivityIndicator color={couleurs.texte} />}
       {erreur && (

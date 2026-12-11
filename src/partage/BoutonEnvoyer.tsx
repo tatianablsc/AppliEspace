@@ -14,13 +14,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  chercherUtilisateurs,
-  DonneesMessage,
-  envoyerMessage,
-  TypeMessage,
-  Utilisateur,
-} from "../api/messages";
+import { listerRelations } from "../api/amis";
+import { DonneesMessage, envoyerMessage, TypeMessage, Utilisateur } from "../api/messages";
 import Bouton from "../composants/Bouton";
 import { useCompte } from "../compte/Compte";
 import { useModeNuit } from "../theme/ModeNuit";
@@ -34,8 +29,9 @@ type Props = {
   petit?: boolean; // true : seulement l'icône (pour les listes)
 };
 
-// Bouton « Envoyer à un ami » : ouvre une fenêtre pour choisir un autre
-// utilisateur de l'appli et lui envoyer un message.
+// Bouton « Envoyer à un ami » : ouvre une fenêtre pour choisir un de ses
+// amis et lui envoyer un message. Seuls les amis (demande acceptée)
+// peuvent recevoir un message : c'est une règle de la base Supabase.
 export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: Props) {
   const { couleurs, modeNuit } = useModeNuit();
   const { session } = useCompte();
@@ -43,7 +39,8 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
   const [ouvert, setOuvert] = useState(false);
 
   const [recherche, setRecherche] = useState("");
-  const [resultats, setResultats] = useState<Utilisateur[]>([]);
+  const [amis, setAmis] = useState<Utilisateur[]>([]);
+  const [chargementAmis, setChargementAmis] = useState(false);
   const [destinataire, setDestinataire] = useState<Utilisateur | null>(null);
   const [prenom, setPrenom] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -51,17 +48,26 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
 
   const couleurAccent = modeNuit ? couleurs.texte : "#AF52DE";
 
-  // On cherche les pseudos pendant que l'utilisateur tape, mais 300 ms
-  // après sa dernière touche, pour ne pas envoyer une requête par lettre.
+  // À l'ouverture de la fenêtre, on charge la liste de ses amis.
   useEffect(() => {
-    if (!session || destinataire) return;
-    const minuteur = setTimeout(() => {
-      chercherUtilisateurs(recherche, session.user.id)
-        .then(setResultats)
-        .catch(() => setResultats([]));
-    }, 300);
-    return () => clearTimeout(minuteur);
-  }, [recherche, destinataire]);
+    if (!ouvert || !session) return;
+    setChargementAmis(true);
+    listerRelations(session.user.id)
+      .then((relations) =>
+        setAmis(
+          relations
+            .filter((r) => r.etat === "ami")
+            .map((r) => ({ id: r.autreId, pseudo: r.autrePseudo }))
+        )
+      )
+      .catch(() => setAmis([]))
+      .finally(() => setChargementAmis(false));
+  }, [ouvert]);
+
+  // Le champ de recherche filtre la liste des amis déjà chargée.
+  const amisAffiches = amis.filter((a) =>
+    a.pseudo.toLowerCase().includes(recherche.trim().toLowerCase())
+  );
 
   // Quand le prénom change, le texte proposé est recalculé.
   useEffect(() => {
@@ -77,7 +83,6 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
       return;
     }
     setRecherche("");
-    setResultats([]);
     setDestinataire(null);
     setPrenom(null);
     setOuvert(true);
@@ -186,21 +191,26 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
                 <TextInput
                   value={recherche}
                   onChangeText={setRecherche}
-                  placeholder="Pseudo de ton ami (2 lettres minimum)"
+                  placeholder="Chercher parmi tes amis"
                   placeholderTextColor={couleurs.texteSecondaire}
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={styleChamp}
                 />
+                {chargementAmis && <ActivityIndicator color={couleurs.texte} />}
                 <FlatList
-                  data={resultats}
+                  data={amisAffiches}
                   keyExtractor={(u) => u.id}
                   keyboardShouldPersistTaps="handled"
                   style={{ maxHeight: 220 }}
                   ListEmptyComponent={
-                    recherche.trim().length >= 2 ? (
-                      <Text style={{ color: couleurs.texteSecondaire }}>Aucun utilisateur trouvé.</Text>
-                    ) : undefined
+                    chargementAmis ? undefined : (
+                      <Text style={{ color: couleurs.texteSecondaire }}>
+                        {amis.length === 0
+                          ? "Tu n'as pas encore d'ami. Ajoute-en dans Mon compte, onglet Amis."
+                          : "Aucun ami ne correspond."}
+                      </Text>
+                    )
                   }
                   renderItem={({ item }) => (
                     <Pressable
