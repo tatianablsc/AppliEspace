@@ -1,17 +1,11 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Platform,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Platform, View } from "react-native";
 import { getPhotosRecentes, PhotoDuJour } from "../../api/nasa";
-import Bouton from "../../composants/Bouton";
-import ImageEspace from "../../composants/ImageEspace";
+import CartePhoto from "../../composants/CartePhoto";
+import { Bouton, EtatVide } from "../../composants/ui";
+import { ESPACES } from "../../theme/design";
 import { useModeNuit } from "../../theme/ModeNuit";
 
 const PREMIER_JOUR = new Date(1995, 5, 16);
@@ -28,7 +22,7 @@ function ouvrirDetail(date: string) {
 }
 
 export default function Galerie() {
-  const { modeNuit, couleurs } = useModeNuit();
+  const { sombre, couleurs } = useModeNuit();
   const [photos, setPhotos] = useState<PhotoDuJour[]>([]);
   const [page, setPage] = useState(0);
   const [chargement, setChargement] = useState(false);
@@ -66,15 +60,24 @@ export default function Galerie() {
       contentInsetAdjustmentBehavior="automatic"
       data={photos}
       keyExtractor={(item) => item.date}
-      contentContainerStyle={{ padding: 16, gap: 20 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.m, paddingBottom: ESPACES.l * 2 }}
       ListHeaderComponent={
-        <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+        <View style={{ gap: ESPACES.m }}>
+          <View style={{ flexDirection: "row", gap: ESPACES.s }}>
             <Bouton
-              titre={afficherCalendrier ? "Fermer le calendrier" : "Aller à une date"}
+              titre={afficherCalendrier ? "Fermer" : "Aller à une date"}
+              icone="calendar-outline"
+              variante="secondaire"
+              petit
               onPress={() => setAfficherCalendrier(!afficherCalendrier)}
             />
-            <Bouton titre="Mes favoris" onPress={() => router.push("/photo/favoris")} />
+            <Bouton
+              titre="Mes favoris"
+              icone="heart-outline"
+              variante="secondaire"
+              petit
+              onPress={() => router.push("/photo/favoris")}
+            />
           </View>
           {afficherCalendrier && (
             <DateTimePicker
@@ -83,7 +86,8 @@ export default function Galerie() {
               display={Platform.OS === "ios" ? "inline" : "default"}
               minimumDate={PREMIER_JOUR}
               maximumDate={new Date()}
-              themeVariant={modeNuit ? "dark" : undefined}
+              themeVariant={sombre ? "dark" : "light"}
+              accentColor={couleurs.accentTexte}
               onChange={(evenement, dateChoisie) => {
                 setAfficherCalendrier(false);
                 if (evenement.type === "set" && dateChoisie) {
@@ -95,43 +99,30 @@ export default function Galerie() {
         </View>
       }
       renderItem={({ item }) => (
-        <Pressable onPress={() => ouvrirDetail(item.date)}>
-          <ImageEspace
-            uri={item.url}
-            style={{ width: "100%", aspectRatio: 1, borderRadius: 12 }}
-          />
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: "bold",
-              marginTop: 8,
-              color: couleurs.texte,
-            }}
-          >
-            {item.title}
-          </Text>
-          <Text style={{ color: couleurs.texteSecondaire }}>{item.date}</Text>
-        </Pressable>
+        <CartePhoto
+          url={item.url}
+          titre={item.title}
+          date={item.date}
+          onPress={() => ouvrirDetail(item.date)}
+        />
       )}
       onEndReached={() => {
         if (!erreur) chargerPageSuivante();
       }}
       onEndReachedThreshold={0.5}
       ListFooterComponent={
-        <View style={{ paddingVertical: 16, alignItems: "center", gap: 12 }}>
-          {chargement && (
-            <ActivityIndicator size="large" color={couleurs.texte} />
-          )}
+        <View style={{ paddingVertical: ESPACES.m }}>
+          {chargement && <ActivityIndicator size="large" color={couleurs.accentTexte} />}
           {erreur && (
-            <>
-              <Text style={{ textAlign: "center", color: couleurs.texte }}>
-                {erreur}
-              </Text>
-              <Bouton titre="Réessayer" onPress={chargerPageSuivante} />
-            </>
+            <EtatVide
+              icone="cloud-offline-outline"
+              titre="Impossible de charger les photos"
+              texte={erreur}
+              action={{ titre: "Réessayer", onPress: chargerPageSuivante }}
+            />
           )}
         </View>
       }
     />
   );
-}
+}
