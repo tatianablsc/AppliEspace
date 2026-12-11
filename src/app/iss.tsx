@@ -23,7 +23,9 @@ import {
   formaterHeure,
   formaterJour,
   partagerPassage,
+  texteDuPassage,
 } from "../partage/partagerPassage";
+import BoutonEnvoyer from "../partage/BoutonEnvoyer";
 import { useModeNuit } from "../theme/ModeNuit";
 import { SatRec } from "satellite.js";
 
@@ -195,6 +197,18 @@ export default function Iss() {
                   color={modeNuit ? couleurs.texte : couleurs.accent}
                 />
               </Pressable>
+              <BoutonEnvoyer
+                petit
+                type="passage_iss"
+                donnees={{
+                  debut: item.debut.toISOString(),
+                  fin: item.fin.toISOString(),
+                  direction: direction(item.azimutDebut),
+                  ville: lieu?.nom ?? null,
+                }}
+                apercu={`Passage de l'ISS ${formaterJour(item.debut)} à ${formaterHeure(item.debut)}`}
+                texte={(prenom) => texteDuPassage(item, lieu?.nom ?? null, prenom)}
+              />
             </View>
           </View>
           <Text style={{ color: couleurs.texte }}>

@@ -11,6 +11,7 @@ import {
 import { getPhotoDuJour, PhotoDuJour } from "../../api/nasa";
 import Bouton from "../../composants/Bouton";
 import BoutonFavori from "../../composants/BoutonFavori";
+import BoutonEnvoyer from "../../partage/BoutonEnvoyer";
 import ImageEspace from "../../composants/ImageEspace";
 import { useModeNuit } from "../../theme/ModeNuit";
 
@@ -86,6 +87,14 @@ export default function Detail() {
       </Text>
       <Text style={{ color: couleurs.texteSecondaire }}>{photo.date}</Text>
       <BoutonFavori photo={photo} />
+      <BoutonEnvoyer
+        type="photo"
+        donnees={{ date: photo.date, titre: photo.title, url: photo.url }}
+        apercu={`Photo de la NASA : ${photo.title}`}
+        texte={(prenom) =>
+          `Coucou${prenom ? ` ${prenom}` : ""} ! Regarde cette photo de la NASA : « ${photo.title} » (${photo.date}).`
+        }
+      />
       <Text style={{ lineHeight: 22, color: couleurs.texte }}>
         {photo.explanation}
       </Text>
@@ -101,4 +110,4 @@ export default function Detail() {
       </Pressable>
     </ScrollView>
   );
-}
+}

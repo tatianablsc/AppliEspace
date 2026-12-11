@@ -7,6 +7,7 @@ import { periodeObservation } from "../astro/saison";
 import { TEXTES_CONSTELLATIONS } from "../data/constellations";
 import { CREDIT_PHOTO, urlPhotoConstellation } from "../data/photosConstellations";
 import { useModeNuit } from "../theme/ModeNuit";
+import BoutonEnvoyer from "../partage/BoutonEnvoyer";
 import AjoutObservation from "./AjoutObservation";
 import ImageEspace from "./ImageEspace";
 
@@ -102,6 +103,14 @@ export default function FicheConstellation({ constellation, latitude, onFermer }
             )}
 
             <AjoutObservation categorie="constellation" objet={nom} />
+            <BoutonEnvoyer
+              type="constellation"
+              donnees={{ id: constellation.id, nom }}
+              apercu={`Constellation : ${nom}`}
+              texte={(prenom) =>
+                `Coucou${prenom ? ` ${prenom}` : ""} ! Ce soir, essaie de trouver la constellation ${nom} dans le ciel. Ouvre sa fiche dans l'appli pour savoir où regarder.`
+              }
+            />
 
             {rubrique("En ce moment", decrirePosition(constellation))}
             {rubrique(
