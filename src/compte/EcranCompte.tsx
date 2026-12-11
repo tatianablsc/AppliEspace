@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import Bouton from "../composants/Bouton";
 import { useCompte } from "../compte/Compte";
+import Amis from "./Amis";
 import Carnet from "./Carnet";
 import Messagerie from "./Messagerie";
 import { useModeNuit } from "../theme/ModeNuit";
@@ -57,7 +58,7 @@ export default function EcranCompte() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   // Quand on est connecté : quelle partie du compte est affichée.
-  const [onglet, setOnglet] = useState<"carnet" | "messages">("carnet");
+  const [onglet, setOnglet] = useState<"carnet" | "messages" | "amis">("carnet");
 
   const styleChamp = {
     backgroundColor: couleurs.carte,
@@ -185,7 +186,7 @@ export default function EcranCompte() {
             marginTop: 12,
           }}
         >
-          {(["carnet", "messages"] as const).map((o) => {
+          {(["carnet", "messages", "amis"] as const).map((o) => {
             const actif = onglet === o;
             return (
               <Pressable
@@ -205,7 +206,7 @@ export default function EcranCompte() {
                     fontWeight: "bold",
                   }}
                 >
-                  {o === "carnet" ? "Carnet et badges" : "Messages"}
+                  {o === "carnet" ? "Carnet" : o === "messages" ? "Messages" : "Amis"}
                 </Text>
               </Pressable>
             );
@@ -219,11 +220,9 @@ export default function EcranCompte() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {onglet === "carnet" ? (
-          <Carnet entete={infosCompte} />
-        ) : (
-          <Messagerie entete={infosCompte} />
-        )}
+        {onglet === "carnet" && <Carnet entete={infosCompte} />}
+        {onglet === "messages" && <Messagerie entete={infosCompte} />}
+        {onglet === "amis" && <Amis entete={infosCompte} />}
       </KeyboardAvoidingView>
     );
   }
