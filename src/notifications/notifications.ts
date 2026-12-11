@@ -80,3 +80,38 @@ export async function programmerNotificationIss(idMessage: number, expediteur: s
 export async function annulerNotificationIss(idMessage: number) {
   await Notifications.cancelScheduledNotificationAsync(`iss-${idMessage}`).catch(() => {});
 }
+
+// Rappel 10 minutes avant un lancement de fusée. Renvoie false si le
+// lancement est trop proche ou déjà passé.
+export async function programmerRappelLancement(id: string, nom: string, date: Date): Promise<boolean> {
+  const quand = date.getTime() - 10 * 60 * 1000;
+  if (quand < Date.now() + 10 * 1000) return false;
+  await Notifications.scheduleNotificationAsync({
+    identifier: `lancement-${id}`,
+    content: {
+      title: "Décollage dans 10 minutes !",
+      body: nom,
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: quand,
+      ...(Platform.OS === "android" ? { channelId: CANAL } : {}),
+    },
+  });
+  return true;
+}
+
+export async function annulerRappelLancement(id: string) {
+  await Notifications.cancelScheduledNotificationAsync(`lancement-${id}`).catch(() => {});
+}
+
+// Les identifiants des lancements pour lesquels un rappel est programmé.
+export async function rappelsProgrammes(): Promise<Set<string>> {
+  const liste = await Notifications.getAllScheduledNotificationsAsync();
+  return new Set(
+    liste
+      .map((n) => n.identifier)
+      .filter((id) => id.startsWith("lancement-"))
+      .map((id) => id.slice("lancement-".length))
+  );
+}
