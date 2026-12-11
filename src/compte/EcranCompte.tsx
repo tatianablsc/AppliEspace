@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import Bouton from "../composants/Bouton";
 import { useCompte } from "../compte/Compte";
+import Carnet from "./Carnet";
 import { useModeNuit } from "../theme/ModeNuit";
 
 // Supabase renvoie ses erreurs en anglais : on traduit les plus courantes.
@@ -99,8 +100,9 @@ export default function EcranCompte() {
 
   // ----- Connecté : on affiche le compte -----
   if (session) {
-    return (
-      <View style={{ flex: 1, padding: 24, gap: 16 }}>
+    // Les infos du compte sont affichées en haut du carnet d'observation.
+    const infosCompte = (
+      <View style={{ gap: 8 }}>
         <Text style={{ color: couleurs.texteSecondaire }}>Connectée en tant que</Text>
         <Text style={{ color: couleurs.texte, fontSize: 28, fontWeight: "bold" }}>
           {pseudo ?? "…"}
@@ -109,10 +111,19 @@ export default function EcranCompte() {
         <Bouton
           titre="Se déconnecter"
           onPress={() => deconnecter().catch((e) => setErreur(traduireErreur(e)))}
-          style={{ alignSelf: "flex-start", marginTop: 16 }}
+          style={{ alignSelf: "flex-start", marginTop: 8 }}
         />
         {erreur && <Text style={{ color: "#FF3B30" }}>{erreur}</Text>}
       </View>
+    );
+
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <Carnet entete={infosCompte} />
+      </KeyboardAvoidingView>
     );
   }
 
