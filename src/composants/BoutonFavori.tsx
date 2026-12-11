@@ -4,12 +4,13 @@ import { ActivityIndicator, Alert, Pressable, Text } from "react-native";
 import { ajouterFavori, estFavori, retirerFavori } from "../api/favoris";
 import { PhotoDuJour } from "../api/nasa";
 import { useCompte } from "../compte/Compte";
+import { ARRONDIS, ESPACES, POLICES, TAILLES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 
 // Cœur pour ajouter ou retirer une photo des favoris.
 // Les favoris sont enregistrés sur le compte : il faut être connecté.
 export default function BoutonFavori({ photo }: { photo: PhotoDuJour }) {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const { session } = useCompte();
   const [favori, setFavori] = useState(false);
   const [occupe, setOccupe] = useState(false);
@@ -50,21 +51,33 @@ export default function BoutonFavori({ photo }: { photo: PhotoDuJour }) {
     }
   }
 
-  const couleur = modeNuit ? couleurs.texte : "#FF2D55";
+  const couleur = couleurs.rose;
 
   return (
     <Pressable
       onPress={basculer}
       disabled={occupe}
-      style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: ESPACES.s,
+        alignSelf: "flex-start",
+        paddingVertical: 10,
+        paddingHorizontal: ESPACES.m,
+        borderRadius: ARRONDIS.bouton,
+        borderWidth: 1.5,
+        borderColor: couleur,
+        backgroundColor: favori ? couleur : "transparent",
+        opacity: pressed ? 0.7 : 1,
+      })}
       accessibilityLabel={favori ? "Retirer des favoris" : "Ajouter aux favoris"}
     >
       {occupe ? (
-        <ActivityIndicator color={couleur} />
+        <ActivityIndicator color={favori ? couleurs.fond : couleur} />
       ) : (
-        <Ionicons name={favori ? "heart" : "heart-outline"} size={26} color={couleur} />
+        <Ionicons name={favori ? "heart" : "heart-outline"} size={20} color={favori ? couleurs.fond : couleur} />
       )}
-      <Text style={{ color: couleur, fontWeight: "bold" }}>
+      <Text style={{ color: favori ? couleurs.fond : couleur, fontFamily: POLICES.texteGras, fontSize: TAILLES.texte }}>
         {favori ? "Dans tes favoris" : "Ajouter aux favoris"}
       </Text>
     </Pressable>
