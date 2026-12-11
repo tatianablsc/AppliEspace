@@ -21,9 +21,9 @@ const STYLES: Record<
   grandTitre: { fontFamily: POLICES.titre, fontSize: TAILLES.grandTitre, couleur: "titre" },
   titre: { fontFamily: POLICES.titre, fontSize: TAILLES.titre, couleur: "titre" },
   sousTitre: { fontFamily: POLICES.texteGras, fontSize: TAILLES.sousTitre, couleur: "texte" },
-  texte: { fontFamily: POLICES.texte, fontSize: TAILLES.texte, lineHeight: 21, couleur: "texte" },
-  gras: { fontFamily: POLICES.texteGras, fontSize: TAILLES.texte, lineHeight: 21, couleur: "texte" },
-  petit: { fontFamily: POLICES.texte, fontSize: TAILLES.petit, lineHeight: 18, couleur: "texteSecondaire" },
+  texte: { fontFamily: POLICES.texte, fontSize: TAILLES.texte, lineHeight: 24, couleur: "texte" },
+  gras: { fontFamily: POLICES.texteGras, fontSize: TAILLES.texte, lineHeight: 24, couleur: "texte" },
+  petit: { fontFamily: POLICES.texte, fontSize: TAILLES.petit, lineHeight: 21, couleur: "texteSecondaire" },
   etiquette: { fontFamily: POLICES.texteMoyen, fontSize: TAILLES.etiquette, couleur: "texteSecondaire" },
 };
 

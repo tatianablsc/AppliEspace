@@ -10,14 +10,16 @@ export const POLICES = {
   texteGras: "Nunito_700Bold",
 };
 
+// Tailles agrandies (avant : 30, 22, 17, 15, 13, 12) : le texte était trop
+// petit à lire sur le téléphone.
 export const TAILLES = {
-  chiffre: 48, // le gros chiffre de la note du soir
-  grandTitre: 30,
-  titre: 22,
-  sousTitre: 17,
-  texte: 15,
-  petit: 13,
-  etiquette: 12,
+  chiffre: 52, // le gros chiffre de la note du soir
+  grandTitre: 32,
+  titre: 25,
+  sousTitre: 19,
+  texte: 17,
+  petit: 15,
+  etiquette: 13,
 };
 
 export const ESPACES = {
