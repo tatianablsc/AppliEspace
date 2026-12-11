@@ -35,7 +35,11 @@ function traduireErreur(e: unknown): string {
   return message || "Une erreur est survenue.";
 }
 
-export default function EcranCompte() {
+type Onglet = "carnet" | "messages" | "amis";
+
+// ongletInitial : l'onglet affiché à l'ouverture (« messages » quand on
+// touche l'enveloppe).
+export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitial?: Onglet }) {
   const { couleurs } = useModeNuit();
   const {
     session,
@@ -58,7 +62,7 @@ export default function EcranCompte() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   // Quand on est connecté : quelle partie du compte est affichée.
-  const [onglet, setOnglet] = useState<"carnet" | "messages" | "amis">("carnet");
+  const [onglet, setOnglet] = useState<Onglet>(ongletInitial);
 
   const styleChamp = {
     backgroundColor: couleurs.carte,
