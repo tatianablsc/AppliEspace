@@ -268,14 +268,14 @@ export default function CarteCiel({
 
   const couleurViseur = couleurOr;
 
-  // Ce qu'on vise vraiment : l'étoile nommée sous le cercle de visée, et la
-  // constellation dont le nom est assez près du centre (moins de 30 % de
-  // la largeur de l'écran).
+  // Ce qu'on vise : l'étoile nommée sous le cercle de visée, et la même
+  // constellation que celle affichée dans le cadre en bas de l'écran
+  // (la plus proche du centre). Comme ça, dès que le nom apparaît dans le
+  // cadre, l'appli considère qu'on la vise.
   const etoileVisee = plusProche?.nom ? { id: plusProche.id, nom: plusProche.nom } : null;
-  const constellationVisee =
-    constellationCentre && distanceConstellation < largeur * 0.3
-      ? { id: constellationCentre.id, nom: constellationCentre.nom }
-      : null;
+  const constellationVisee = constellationCentre
+    ? { id: constellationCentre.id, nom: constellationCentre.nom }
+    : null;
 
   // On prévient le Viseur seulement quand la visée change (pas à chaque
   // mouvement du téléphone, sinon ce serait 20 fois par seconde).

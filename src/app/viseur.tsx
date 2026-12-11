@@ -19,6 +19,7 @@ import { ajouterObservation } from "../api/observations";
 import { useSecousse } from "../capteurs/useSecousse";
 import EtoileFilante from "../composants/EtoileFilante";
 import { useCompte } from "../compte/Compte";
+import { OBJET_VOEU } from "../compte/calculBadges";
 
 export default function Viseur() {
   const { modeNuit, couleurs } = useModeNuit();
@@ -37,6 +38,12 @@ export default function Viseur() {
   const [visee, setVisee] = useState<Visee | null>(null);
   // La visée ne compte que si l'écran du Viseur est affiché.
   const { messageRevele, fermerMessage, regards, fermerRegards } = useVisee(ecranVisible ? visee : null);
+  // Si la fiche d'une constellation est ouverte quand un message caché se
+  // révèle, on la ferme : sur iPhone, deux fenêtres ne peuvent pas
+  // s'afficher en même temps, et la fiche cacherait le message.
+  useEffect(() => {
+    if (messageRevele) setConstellationChoisie(null);
+  }, [messageRevele]);
 
   // Étoile filante cachée : secouer le téléphone dans le Viseur en fait
   // passer une, puis une fenêtre propose de faire un vœu.
@@ -71,7 +78,7 @@ export default function Viseur() {
       setEnregistrement(true);
       try {
         // Le vœu va dans le carnet d'observation, catégorie « Autre ».
-        await ajouterObservation({ categorie: "autre", objet: "Étoile filante", note: `Mon vœu : ${voeu.trim()}` });
+        await ajouterObservation({ categorie: "autre", objet: OBJET_VOEU, note: `Mon vœu : ${voeu.trim()}` });
       } catch {
         Alert.alert("Vœu", "Impossible de l'enregistrer dans ton carnet.");
       } finally {

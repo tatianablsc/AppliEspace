@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { RegardCroise, Visee, viser } from "../api/messages";
+import { ajouterObservation } from "../api/observations";
+import { NOTE_TRESOR, OBJET_REGARD } from "../compte/calculBadges";
 import { useCompte } from "../compte/Compte";
 import { MessageNonLu, useMessagesNonLus } from "../notifications/EcouteMessages";
 
 // Temps pendant lequel il faut garder la même visée avant qu'elle compte :
 // sinon, balayer le ciel ouvrirait des messages par hasard.
-const VISEE_STABLE_MS = 2000;
+const VISEE_STABLE_MS = 1500;
 // Tant qu'on garde la même visée, on la renvoie à Supabase toutes les 20 s,
 // pour qu'un ami qui arrive plus tard sur la même étoile nous trouve.
 const RAPPEL_MS = 20 * 1000;
@@ -36,7 +38,15 @@ export function useVisee(visee: Visee | null) {
 
     function envoyerVisee() {
       viser(visee!).then((trouves) => {
-        if (actif && trouves.length > 0) setRegards(trouves);
+        if (actif && trouves.length > 0) {
+          setRegards(trouves);
+          // Souvenir dans le carnet (et badge « Regards croisés »).
+          trouves.forEach((r) =>
+            ajouterObservation({ categorie: "autre", objet: OBJET_REGARD, note: `Avec ${r.pseudo} : ${r.nom}` }).catch(
+              () => {}
+            )
+          );
+        }
       });
     }
 
@@ -50,6 +60,13 @@ export function useVisee(visee: Visee | null) {
         if (cache) {
           setMessageRevele(cache);
           marquerLu(cache.id);
+          // La constellation entre dans le carnet, avec une note : ça compte
+          // comme une observation, et pour le badge « Message dans les étoiles ».
+          ajouterObservation({
+            categorie: "constellation",
+            objet: visee.constellation!.nom,
+            note: `${NOTE_TRESOR} de ${cache.expediteur} trouvé ici`,
+          }).catch(() => {});
         }
       }
       // 2. Regards croisés : tout de suite, puis toutes les 20 s.
