@@ -1,0 +1,117 @@
+import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NomConstellation } from "../astro/ciel";
+import { direction } from "../astro/passages";
+import { periodeObservation } from "../astro/saison";
+import { TEXTES_CONSTELLATIONS } from "../data/constellations";
+import { useModeNuit } from "../theme/ModeNuit";
+
+// Transforme la position actuelle en phrase :
+// « 35° au-dessus de l'horizon, vers le sud-est ».
+function decrirePosition(c: NomConstellation): string {
+  // L'azimut est l'angle compté depuis le nord en tournant vers l'est.
+  const azimut = ((Math.atan2(c.direction.e, c.direction.n) * 180) / Math.PI + 360) % 360;
+  const cote = direction(azimut);
+  const hauteur = Math.round(Math.abs(c.hauteur));
+
+  if (c.hauteur >= 0) {
+    return `${hauteur}° au-dessus de l'horizon, vers le ${cote}.`;
+  }
+  return `${hauteur}° sous l'horizon, vers le ${cote}. Elle n'est pas visible en ce moment.`;
+}
+
+type Props = {
+  constellation: NomConstellation | null; // null = fenêtre fermée
+  latitude: number; // latitude de l'observateur
+  onFermer: () => void;
+};
+
+export default function FicheConstellation({ constellation, latitude, onFermer }: Props) {
+  const { couleurs, modeNuit } = useModeNuit();
+  const marges = useSafeAreaInsets();
+
+  const texte = constellation ? TEXTES_CONSTELLATIONS[constellation.id] : undefined;
+  // Le catalogue sépare parfois les mots avec des espaces spéciales :
+  // on les remplace par des espaces normales.
+  const nom = constellation?.nom.replace(/\s+/g, " ") ?? "";
+
+  const couleurTitre = modeNuit ? couleurs.texte : "#AF52DE";
+
+  // Une rubrique de la fiche : un petit titre coloré et un paragraphe.
+  function rubrique(titre: string, contenu: string) {
+    return (
+      <View style={{ gap: 4, backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
+        <Text style={{ color: couleurTitre, fontWeight: "bold", fontSize: 13, letterSpacing: 0.5 }}>
+          {titre.toUpperCase()}
+        </Text>
+        <Text style={{ color: couleurs.texte, lineHeight: 22 }}>{contenu}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Modal
+      visible={constellation !== null}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onFermer}
+    >
+      <View style={{ flex: 1, backgroundColor: couleurs.fond }}>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingHorizontal: 16,
+            paddingTop: Platform.OS === "ios" ? 16 : marges.top + 8,
+            paddingBottom: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: couleurs.bordure,
+          }}
+        >
+          <Text style={{ color: couleurs.texte, fontSize: 17, fontWeight: "bold" }}>
+            Constellation
+          </Text>
+          <Pressable onPress={onFermer} hitSlop={10} accessibilityLabel="Fermer">
+            <Text style={{ color: modeNuit ? couleurs.texte : couleurs.accent, fontSize: 17 }}>
+              Fermer
+            </Text>
+          </Pressable>
+        </View>
+
+        {constellation && (
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+            <Text style={{ color: couleurs.texte, fontSize: 28, fontWeight: "bold" }}>{nom}</Text>
+            {texte && (
+              <Text style={{ color: couleurs.texteSecondaire, fontSize: 16 }}>
+                {texte.represente}
+              </Text>
+            )}
+
+            {rubrique("En ce moment", decrirePosition(constellation))}
+            {rubrique(
+              "Quand l'observer",
+              periodeObservation(constellation.ascensionDroite, constellation.declinaison, latitude)
+            )}
+
+            {texte ? (
+              <>
+                {rubrique("Comment la repérer", texte.reperer)}
+                {rubrique("Son étoile la plus brillante", texte.etoile)}
+                {rubrique("Sa légende", texte.legende)}
+              </>
+            ) : (
+              <Text style={{ color: couleurs.texteSecondaire }}>
+                Pas encore de description pour cette constellation.
+              </Text>
+            )}
+
+            <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+              Code officiel de l'Union astronomique internationale : {constellation.id}
+            </Text>
+          </ScrollView>
+        )}
+      </View>
+    </Modal>
+  );
+}

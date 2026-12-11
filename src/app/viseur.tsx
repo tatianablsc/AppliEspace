@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, PanResponder, Pressable, Text, View } from "react-native";
 import { getCatalogue } from "../api/catalogue";
 import { getMaPosition } from "../api/localisation";
-import { calculerCiel, Ciel } from "../astro/ciel";
+import { calculerCiel, Ciel, NomConstellation } from "../astro/ciel";
 import { useOrientation } from "../capteurs/useOrientation";
 import Bouton from "../composants/Bouton";
 import CarteCiel from "../composants/CarteCiel";
+import FicheConstellation from "../composants/FicheConstellation";
 import { useModeNuit } from "../theme/ModeNuit";
 
 export default function Viseur() {
@@ -22,6 +23,8 @@ export default function Viseur() {
   const [taille, setTaille] = useState({ largeur: 0, hauteur: 0 });
   const [cameraActive, setCameraActive] = useState(true);
   const [correction, setCorrection] = useState(0);
+  // La constellation dont la fiche est ouverte (null = fiche fermée).
+  const [constellationChoisie, setConstellationChoisie] = useState<NomConstellation | null>(null);
 
   // Glisser le doigt de gauche à droite tourne le ciel affiché, pour
   // corriger un petit décalage de la boussole.
@@ -126,6 +129,7 @@ export default function Viseur() {
           hauteur={taille.hauteur}
           correction={correction}
           modeNuit={modeNuit}
+          onChoisirConstellation={setConstellationChoisie}
         />
       ) : (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
@@ -159,6 +163,12 @@ export default function Viseur() {
           </Pressable>
         )}
       </View>
+
+      <FicheConstellation
+        constellation={constellationChoisie}
+        latitude={ciel?.latitude ?? 0}
+        onFermer={() => setConstellationChoisie(null)}
+      />
     </View>
   );
 }

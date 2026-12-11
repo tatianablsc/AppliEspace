@@ -1,5 +1,5 @@
-import { Text, View } from "react-native";
-import { Ciel, Direction, ObjetCiel } from "../astro/ciel";
+import { Pressable, Text, View } from "react-native";
+import { Ciel, Direction, NomConstellation, ObjetCiel } from "../astro/ciel";
 import { Repere } from "../capteurs/useOrientation";
 
 // Champ de vision vertical de la caméra en mode portrait (environ 60°).
@@ -14,6 +14,8 @@ type Props = {
   hauteur: number;
   correction: number; // degrés à ajouter à l'azimut (réglé en glissant le doigt)
   modeNuit: boolean;
+  // appelée quand on touche l'encadré de la constellation visée
+  onChoisirConstellation: (constellation: NomConstellation) => void;
 };
 
 // Projette une direction du ciel sur l'écran, comme le fait l'objectif
@@ -61,6 +63,7 @@ function segment(
   return (
     <View
       key={cle}
+      pointerEvents="none"
       style={{
         position: "absolute",
         left: (p1.x + p2.x) / 2 - longueur / 2,
@@ -99,6 +102,7 @@ export default function CarteCiel({
   hauteur,
   correction,
   modeNuit,
+  onChoisirConstellation,
 }: Props) {
   const cx = largeur / 2;
   const cy = hauteur / 2;
@@ -217,7 +221,7 @@ export default function CarteCiel({
     );
   }
 
-  let constellationCentre: string | null = null;
+  let constellationCentre: NomConstellation | null = null;
   let distanceConstellation = Infinity;
   const noms = [];
   for (const c of ciel.constellations) {
@@ -226,7 +230,7 @@ export default function CarteCiel({
     const distance = Math.hypot(p.x - cx, p.y - cy);
     if (distance < distanceConstellation) {
       distanceConstellation = distance;
-      constellationCentre = c.nom;
+      constellationCentre = c;
     }
     noms.push(
       <Text
@@ -254,7 +258,9 @@ export default function CarteCiel({
   const couleurViseur = modeNuit ? "#FF4D4D" : "rgba(255,255,255,0.8)";
 
   return (
-    <View pointerEvents="none" style={{ position: "absolute", width: largeur, height: hauteur }}>
+    // box-none : cette vue laisse passer les appuis (pour glisser le doigt),
+    // mais ses enfants, comme l'encadré du bas, peuvent quand même être touchés.
+    <View pointerEvents="box-none" style={{ position: "absolute", width: largeur, height: hauteur }}>
       {horizon}
       {cardinaux}
       {lignes}
@@ -263,6 +269,7 @@ export default function CarteCiel({
 
       {/* Cercle de visée au centre de l'écran */}
       <View
+        pointerEvents="none"
         style={{
           position: "absolute",
           left: cx - 22,
@@ -277,7 +284,9 @@ export default function CarteCiel({
 
       {/* Ce qui se trouve au centre du viseur */}
       {(plusProche || constellationCentre) && (
-        <View
+        <Pressable
+          disabled={!constellationCentre}
+          onPress={() => constellationCentre && onChoisirConstellation(constellationCentre)}
           style={{
             position: "absolute",
             left: 16,
@@ -307,10 +316,15 @@ export default function CarteCiel({
           )}
           {constellationCentre && (
             <Text style={{ color: modeNuit ? "#A33030" : "#C8D2F0" }}>
-              Constellation : {constellationCentre}
+              Constellation : {constellationCentre.nom}
             </Text>
           )}
-        </View>
+          {constellationCentre && (
+            <Text style={{ color: couleurTexte, fontWeight: "bold", marginTop: 6 }}>
+              Touche ici pour en savoir plus
+            </Text>
+          )}
+        </Pressable>
       )}
     </View>
   );
