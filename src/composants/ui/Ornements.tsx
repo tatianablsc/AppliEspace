@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { View, ViewStyle } from "react-native";
 import { ESPACES } from "../../theme/design";
 import { useModeNuit } from "../../theme/ModeNuit";
+import Texte from "./Texte";
 
 // Décorations dorées des cartes, dessinées seulement avec des View :
 // un cadre fin à l'intérieur de la carte, un coin plus épais dans chaque
@@ -63,9 +64,14 @@ function Coin({ angle, couleur }: { angle: Angle; couleur: string }) {
 // Toutes les décorations d'une carte. À placer dans la carte (qui a
 // overflow: "hidden"), par-dessus le contenu : pointerEvents="none"
 // laisse passer les appuis.
-export function OrnementsCarte() {
+// - couleur : couleur des ornements (par défaut, l'or de l'appli)
+// - fond : couleur du fond du bloc décoré, pour que l'étoile du haut et
+//   le losange du bas « coupent » proprement le cadre (par défaut, celle
+//   des cartes)
+export function OrnementsCarte({ couleur, fond }: { couleur?: string; fond?: string } = {}) {
   const { couleurs } = useModeNuit();
-  const or = couleurs.accentTexte;
+  const or = couleur ?? couleurs.accentTexte;
+  const couleurFond = fond ?? couleurs.carte;
 
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
@@ -97,7 +103,7 @@ export function OrnementsCarte() {
             alignItems: "center",
             gap: 4,
             paddingHorizontal: 6,
-            backgroundColor: couleurs.carte,
+            backgroundColor: couleurFond,
           }}
         >
           <Losange taille={4} couleur={or} />
@@ -108,7 +114,7 @@ export function OrnementsCarte() {
 
       {/* Au milieu du bas : un losange */}
       <View style={{ position: "absolute", bottom: RETRAIT - 4, left: 0, right: 0, alignItems: "center" }}>
-        <View style={{ paddingHorizontal: 6, backgroundColor: couleurs.carte }}>
+        <View style={{ paddingHorizontal: 6, backgroundColor: couleurFond }}>
           <Losange taille={7} couleur={or} />
         </View>
       </View>
@@ -135,6 +141,27 @@ export function SeparateurOrne() {
         <View style={{ flex: 2, height: 1, backgroundColor: or, opacity: 0.6 }} />
         <View style={{ flex: 1, height: 1, backgroundColor: or, opacity: 0.25 }} />
       </View>
+    </View>
+  );
+}
+
+// Titre de partie centré, avec le séparateur décoré au-dessus et un
+// sous-titre facultatif en dessous. Utilisé dans les onglets Ciel, ISS
+// et Lancements.
+export function TitreOrne({ titre, sousTitre }: { titre: string; sousTitre?: string }) {
+  return (
+    <View style={{ marginTop: ESPACES.s, gap: ESPACES.xs, alignItems: "center" }}>
+      <View style={{ alignSelf: "stretch" }}>
+        <SeparateurOrne />
+      </View>
+      <Texte variante="titre" centre>
+        {titre}
+      </Texte>
+      {sousTitre && (
+        <Texte variante="petit" centre>
+          {sousTitre}
+        </Texte>
+      )}
     </View>
   );
 }

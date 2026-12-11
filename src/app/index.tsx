@@ -8,7 +8,7 @@ import { getNuages } from "../api/meteo";
 import { calculerCeSoir, CeSoir, ObjetAReperer } from "../astro/ceSoir";
 import { calculerPassages, creerSatellite, direction, Passage } from "../astro/passages";
 import { evaluerSoiree, Soiree } from "../astro/soiree";
-import { Carte, Chargement, EtatVide, Losange, SeparateurOrne, Texte } from "../composants/ui";
+import { Carte, Chargement, EtatVide, Losange, SeparateurOrne, Texte, TitreOrne } from "../composants/ui";
 import { formaterHeure } from "../partage/partagerPassage";
 import { ARRONDIS, ESPACES } from "../theme/design";
 import { Couleurs, useModeNuit } from "../theme/ModeNuit";
@@ -266,18 +266,7 @@ export default function Ciel() {
 
       {ceSoir && (
         <>
-          {/* Titre de la partie, centré entre deux séparateurs décorés */}
-          <View style={{ marginTop: ESPACES.s, gap: ESPACES.xs, alignItems: "center" }}>
-            <View style={{ alignSelf: "stretch" }}>
-              <SeparateurOrne />
-            </View>
-            <Texte variante="titre" centre>
-              Ce soir dans le ciel
-            </Texte>
-            <Texte variante="petit" centre>
-              Vers {formaterHeure(ceSoir.heure)}
-            </Texte>
-          </View>
+          <TitreOrne titre="Ce soir dans le ciel" sousTitre={`Vers ${formaterHeure(ceSoir.heure)}`} />
           <ListeObjets
             titre="Planètes"
             icone="planet-outline"
