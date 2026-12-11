@@ -3,11 +3,12 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, PanResponder, Pressable, Text, View } from "react-native";
+import { Bouton, EtatVide, Texte } from "../composants/ui";
+import { ARRONDIS, ESPACES, POLICES } from "../theme/design";
 import { getCatalogue } from "../api/catalogue";
 import { getMaPosition } from "../api/localisation";
 import { calculerCiel, Ciel, NomConstellation } from "../astro/ciel";
 import { useOrientation } from "../capteurs/useOrientation";
-import Bouton from "../composants/Bouton";
 import CarteCiel from "../composants/CarteCiel";
 import FicheConstellation from "../composants/FicheConstellation";
 import { useModeNuit } from "../theme/ModeNuit";
@@ -71,24 +72,42 @@ export default function Viseur() {
 
   if (!permission.granted && cameraActive) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 16 }}>
-        <Text style={{ color: couleurs.texte, textAlign: "center" }}>
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: ESPACES.l, gap: ESPACES.m }}>
+        <View
+          style={{
+            width: 88,
+            height: 88,
+            borderRadius: ARRONDIS.rond,
+            borderWidth: 1.5,
+            borderColor: couleurs.accentTexte,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Ionicons name="scan-outline" size={40} color={couleurs.accentTexte} />
+        </View>
+        <Texte variante="titre" centre>
+          Pointe ton téléphone vers le ciel
+        </Texte>
+        <Texte secondaire centre>
           Le viseur utilise la caméra pour afficher le ciel, avec les étoiles et les
           constellations par-dessus.
-        </Text>
-        <Bouton titre="Autoriser la caméra" onPress={demanderPermission} />
-        <Pressable onPress={() => setCameraActive(false)}>
-          <Text style={{ color: couleurs.texteSecondaire }}>Continuer sans caméra</Text>
-        </Pressable>
+        </Texte>
+        <Bouton titre="Autoriser la caméra" icone="camera-outline" onPress={demanderPermission} large />
+        <Bouton titre="Continuer sans caméra" variante="discret" onPress={() => setCameraActive(false)} large />
       </View>
     );
   }
 
   if (erreur) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 16 }}>
-        <Text style={{ color: couleurs.texte, textAlign: "center" }}>{erreur}</Text>
-        <Bouton titre="Réessayer" onPress={charger} />
+      <View style={{ flex: 1, justifyContent: "center", padding: ESPACES.l }}>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de charger le ciel"
+          texte={erreur}
+          action={{ titre: "Réessayer", onPress: charger }}
+        />
       </View>
     );
   }
@@ -117,7 +136,7 @@ export default function Viseur() {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: modeNuit ? "rgba(40,0,0,0.55)" : "rgba(0,0,20,0.35)",
+          backgroundColor: modeNuit ? "rgba(40,0,0,0.55)" : "rgba(20,24,51,0.45)",
         }}
       />
 
@@ -133,21 +152,27 @@ export default function Viseur() {
         />
       ) : (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 12 }}>
-          <ActivityIndicator size="large" color="white" />
-          <Text style={{ color: "white" }}>Chargement de la carte du ciel…</Text>
+          <ActivityIndicator size="large" color={couleurs.accentTexte} />
+          <Text style={{ color: "#ECE7DA", fontFamily: POLICES.texte }}>Chargement de la carte du ciel…</Text>
         </View>
       )}
 
       <View style={{ position: "absolute", top: 12, right: 12, gap: 10 }}>
         <Pressable
           onPress={() => setCameraActive(!cameraActive)}
-          style={{ backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 20, padding: 8 }}
+          style={{
+            backgroundColor: modeNuit ? "rgba(20,0,0,0.8)" : "rgba(20,24,51,0.75)",
+            borderRadius: ARRONDIS.rond,
+            borderWidth: 1,
+            borderColor: modeNuit ? "#3A0000" : "rgba(217,185,110,0.5)",
+            padding: 10,
+          }}
           accessibilityLabel={cameraActive ? "Couper la caméra" : "Activer la caméra"}
         >
           <Ionicons
             name={cameraActive ? "videocam" : "videocam-off"}
             size={22}
-            color={modeNuit ? "#FF4D4D" : "white"}
+            color={couleurs.accentTexte}
           />
         </Pressable>
         {correction !== 0 && (
@@ -156,10 +181,16 @@ export default function Viseur() {
               correctionRef.current = 0;
               setCorrection(0);
             }}
-            style={{ backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 20, padding: 8 }}
+            style={{
+            backgroundColor: modeNuit ? "rgba(20,0,0,0.8)" : "rgba(20,24,51,0.75)",
+            borderRadius: ARRONDIS.rond,
+            borderWidth: 1,
+            borderColor: modeNuit ? "#3A0000" : "rgba(217,185,110,0.5)",
+            padding: 10,
+          }}
             accessibilityLabel="Annuler la correction de la boussole"
           >
-            <Ionicons name="compass" size={22} color={modeNuit ? "#FF4D4D" : "white"} />
+            <Ionicons name="compass" size={22} color={couleurs.accentTexte} />
           </Pressable>
         )}
       </View>

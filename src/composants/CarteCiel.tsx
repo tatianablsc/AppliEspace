@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { Ciel, Direction, NomConstellation, ObjetCiel } from "../astro/ciel";
 import { Repere } from "../capteurs/useOrientation";
+import { ARRONDIS, ESPACES, POLICES, TAILLES } from "../theme/design";
 
 // Champ de vision vertical de la caméra en mode portrait (environ 60°).
 const CHAMP_VERTICAL = 60;
@@ -111,8 +112,12 @@ export default function CarteCiel({
   const dansEcran = (p: Point) =>
     p.x > -marge && p.x < largeur + marge && p.y > -marge && p.y < hauteur + marge;
 
-  const couleurLigne = modeNuit ? "rgba(255,60,60,0.5)" : "rgba(170,200,255,0.55)";
-  const couleurTexte = modeNuit ? "#FF4D4D" : "#FFFFFF";
+  // Traits des constellations en or pâle, noms en lavande, horizon en
+  // vert menthe (en vision nocturne : tout en rouge).
+  const couleurLigne = modeNuit ? "rgba(255,60,60,0.5)" : "rgba(217,185,110,0.6)";
+  const couleurTexte = modeNuit ? "#FF4D4D" : "#ECE7DA";
+  const couleurSecondaire = modeNuit ? "#A33030" : "#A9AECB";
+  const couleurOr = modeNuit ? "#FF4D4D" : "#D9B96E";
 
   const lignes = [];
   for (let i = 0; i < ciel.lignes.length; i++) {
@@ -130,7 +135,7 @@ export default function CarteCiel({
 
   // Ligne d'horizon : on prend un point tous les 5° tout autour de
   // l'observateur, à hauteur 0, et on relie les points voisins.
-  const couleurHorizon = modeNuit ? "rgba(255,80,80,0.8)" : "rgba(255,190,120,0.85)";
+  const couleurHorizon = modeNuit ? "rgba(255,80,80,0.8)" : "rgba(143,211,193,0.85)";
   const horizon = [];
   for (let az = 0; az < 360; az += 5) {
     const a1 = az * (Math.PI / 180);
@@ -156,8 +161,8 @@ export default function CarteCiel({
           width: 30,
           textAlign: "center",
           color: couleurHorizon,
-          fontSize: 16,
-          fontWeight: "bold",
+          fontSize: 18,
+          fontFamily: POLICES.titre,
         }}
       >
         {c.nom}
@@ -209,9 +214,9 @@ export default function CarteCiel({
               left: t + 4,
               top: -4,
               width: 120,
-              color: couleurTexte,
-              fontSize: objet.type === "planete" ? 13 : 11,
-              fontWeight: objet.type === "planete" ? "bold" : "normal",
+              color: objet.type === "planete" ? couleurOr : couleurTexte,
+              fontSize: objet.type === "planete" ? TAILLES.petit : 11,
+              fontFamily: objet.type === "planete" ? POLICES.texteGras : POLICES.texte,
             }}
           >
             {objet.nom}
@@ -242,10 +247,10 @@ export default function CarteCiel({
           top: p.y - 8,
           width: 120,
           textAlign: "center",
-          color: modeNuit ? "rgba(255,60,60,0.8)" : "rgba(170,200,255,0.9)",
-          fontSize: 12,
-          fontStyle: "italic",
-          letterSpacing: 1,
+          color: modeNuit ? "rgba(255,60,60,0.8)" : "rgba(185,174,232,0.95)",
+          fontSize: 14,
+          fontFamily: POLICES.titre,
+          letterSpacing: 2,
           opacity: c.hauteur < 0 ? 0.4 : 1,
         }}
       >
@@ -255,7 +260,7 @@ export default function CarteCiel({
     );
   }
 
-  const couleurViseur = modeNuit ? "#FF4D4D" : "rgba(255,255,255,0.8)";
+  const couleurViseur = couleurOr;
 
   return (
     // box-none : cette vue laisse passer les appuis (pour glisser le doigt),
@@ -267,7 +272,23 @@ export default function CarteCiel({
       {noms}
       {objets}
 
-      {/* Cercle de visée au centre de l'écran */}
+      {/* Cercle de visée au centre de l'écran : un anneau en pointillés
+          autour d'un anneau plein, avec un point au milieu. */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: cx - 34,
+          top: cy - 34,
+          width: 68,
+          height: 68,
+          borderRadius: 34,
+          borderWidth: 1,
+          borderStyle: "dashed",
+          borderColor: couleurViseur,
+          opacity: 0.7,
+        }}
+      />
       <View
         pointerEvents="none"
         style={{
@@ -281,6 +302,18 @@ export default function CarteCiel({
           borderColor: couleurViseur,
         }}
       />
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: cx - 2,
+          top: cy - 2,
+          width: 4,
+          height: 4,
+          borderRadius: 2,
+          backgroundColor: couleurViseur,
+        }}
+      />
 
       {/* Ce qui se trouve au centre du viseur */}
       {(plusProche || constellationCentre) && (
@@ -292,19 +325,21 @@ export default function CarteCiel({
             left: 16,
             right: 16,
             bottom: 24,
-            backgroundColor: "rgba(0,0,0,0.65)",
-            borderRadius: 12,
-            padding: 12,
-            gap: 2,
+            backgroundColor: modeNuit ? "rgba(20,0,0,0.85)" : "rgba(20,24,51,0.88)",
+            borderRadius: ARRONDIS.carte,
+            borderWidth: 1,
+            borderColor: modeNuit ? "#3A0000" : "rgba(217,185,110,0.5)",
+            padding: ESPACES.m,
+            gap: ESPACES.xs,
           }}
         >
           {plusProche && (
-            <Text style={{ color: couleurTexte, fontSize: 18, fontWeight: "bold" }}>
+            <Text style={{ color: couleurOr, fontSize: TAILLES.titre, fontFamily: POLICES.titre }}>
               {plusProche.nom ?? "Étoile sans nom"}
             </Text>
           )}
           {plusProche && (
-            <Text style={{ color: modeNuit ? "#A33030" : "#C8D2F0" }}>
+            <Text style={{ color: couleurSecondaire, fontFamily: POLICES.texte, fontSize: TAILLES.petit }}>
               {plusProche.type === "planete"
                 ? "Planète"
                 : `Étoile · magnitude ${plusProche.magnitude.toFixed(1)}`}
@@ -315,14 +350,17 @@ export default function CarteCiel({
             </Text>
           )}
           {constellationCentre && (
-            <Text style={{ color: modeNuit ? "#A33030" : "#C8D2F0" }}>
+            <Text style={{ color: couleurTexte, fontFamily: POLICES.texte, fontSize: TAILLES.texte }}>
               Constellation : {constellationCentre.nom}
             </Text>
           )}
           {constellationCentre && (
-            <Text style={{ color: couleurTexte, fontWeight: "bold", marginTop: 6 }}>
-              Touche ici pour en savoir plus
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs, marginTop: ESPACES.xs }}>
+              <Text style={{ color: couleurOr, fontFamily: POLICES.texteGras, fontSize: TAILLES.petit }}>
+                Voir la fiche
+              </Text>
+              <Text style={{ color: couleurOr, fontFamily: POLICES.texteGras, fontSize: TAILLES.petit }}>›</Text>
+            </View>
           )}
         </Pressable>
       )}
