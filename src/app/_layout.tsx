@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { FournisseurCompte } from "../compte/Compte";
 import { FournisseurModeNuit, useModeNuit } from "../theme/ModeNuit";
 import BoutonModeNuit from "../composants/BoutonModeNuit";
 
@@ -77,8 +78,10 @@ function Onglets() {
 
 export default function Layout() {
   return (
-    <FournisseurModeNuit>
-      <Onglets />
-    </FournisseurModeNuit>
+    <FournisseurCompte>
+      <FournisseurModeNuit>
+        <Onglets />
+      </FournisseurModeNuit>
+    </FournisseurCompte>
   );
 }
