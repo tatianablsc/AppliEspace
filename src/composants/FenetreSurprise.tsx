@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
 import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
-import { Texte } from "./ui";
+import { OrnementsCarte, Texte } from "./ui";
 
 type Props = {
   visible: boolean;
@@ -39,8 +39,11 @@ export default function FenetreSurprise({ visible, icone, couleur, titre, texte,
             gap: ESPACES.m,
             borderWidth: 1,
             borderColor: teinte,
+            overflow: "hidden",
           }}
         >
+          {/* Cadre décoré, de la même couleur que le contour de la fenêtre */}
+          <OrnementsCarte couleur={teinte} fond={couleurs.fond} />
           <View style={{ alignItems: "center", gap: ESPACES.s }}>
             {/* Icône dans deux cercles, un en pointillés et un plein */}
             <View
