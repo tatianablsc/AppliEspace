@@ -52,8 +52,10 @@ export async function partagerPassage(passage: Passage, ville: string | null) {
   const message = texteDuPassage(passage, ville, prenom);
   const telephones = await contact.getPhones();
 
-  if (telephones.length > 0 && (await SMS.isAvailableAsync())) {
-    await SMS.sendSMSAsync([telephones[0].number], message);
+  const numero = telephones.find((t) => t.number)?.number;
+
+  if (numero && (await SMS.isAvailableAsync())) {
+    await SMS.sendSMSAsync([numero], message);
   } else {
     await Share.share({ message });
   }
