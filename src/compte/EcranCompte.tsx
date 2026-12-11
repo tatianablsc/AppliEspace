@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -28,12 +29,25 @@ function traduireErreur(e: unknown): string {
   if (message.includes("valid email") || message.includes("invalid format"))
     return "Cette adresse e-mail n'est pas valide.";
   if (message.includes("Network request failed")) return "Pas de connexion internet.";
+  if (message.includes("provider is not enabled"))
+    return "La connexion avec ce service n'est pas encore activée dans Supabase.";
   return message || "Une erreur est survenue.";
 }
 
 export default function EcranCompte() {
   const { couleurs } = useModeNuit();
-  const { session, pseudo, chargement, inscrire, connecter, deconnecter } = useCompte();
+  const {
+    session,
+    pseudo,
+    chargement,
+    inscrire,
+    connecter,
+    connecterAvec,
+    changerPseudo,
+    deconnecter,
+  } = useCompte();
+  // Modification du pseudo (null = pas en train de le modifier)
+  const [nouveauPseudo, setNouveauPseudo] = useState<string | null>(null);
 
   const [mode, setMode] = useState<"connexion" | "inscription">("connexion");
   const [pseudoSaisi, setPseudoSaisi] = useState("");
@@ -107,9 +121,52 @@ export default function EcranCompte() {
     const infosCompte = (
       <View style={{ gap: 8 }}>
         <Text style={{ color: couleurs.texteSecondaire }}>Connectée en tant que</Text>
-        <Text style={{ color: couleurs.texte, fontSize: 28, fontWeight: "bold" }}>
-          {pseudo ?? "…"}
-        </Text>
+        {nouveauPseudo === null ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Text style={{ color: couleurs.texte, fontSize: 28, fontWeight: "bold" }}>
+              {pseudo ?? "…"}
+            </Text>
+            <Pressable
+              onPress={() => setNouveauPseudo(pseudo ?? "")}
+              hitSlop={10}
+              accessibilityLabel="Changer de pseudo"
+            >
+              <Ionicons name="pencil" size={18} color={couleurs.texteSecondaire} />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <TextInput
+              value={nouveauPseudo}
+              onChangeText={setNouveauPseudo}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoFocus
+              style={[styleChamp, { flex: 1 }]}
+            />
+            <Pressable
+              onPress={() => {
+                const valeur = nouveauPseudo.trim();
+                if (valeur.length < 3) {
+                  setErreur("Le pseudo doit faire au moins 3 caractères.");
+                  return;
+                }
+                changerPseudo(valeur)
+                  .then(() => {
+                    setNouveauPseudo(null);
+                    setErreur(null);
+                  })
+                  .catch((e) => setErreur(traduireErreur(e)));
+              }}
+              hitSlop={10}
+            >
+              <Text style={{ color: couleurs.accent, fontWeight: "bold" }}>OK</Text>
+            </Pressable>
+            <Pressable onPress={() => setNouveauPseudo(null)} hitSlop={10}>
+              <Text style={{ color: couleurs.texteSecondaire }}>Annuler</Text>
+            </Pressable>
+          </View>
+        )}
         <Text style={{ color: couleurs.texteSecondaire }}>{session.user.email}</Text>
         <Bouton
           titre="Se déconnecter"
@@ -185,6 +242,52 @@ export default function EcranCompte() {
           Le compte est facultatif. Il sert à garder tes favoris et ton carnet
           d'observation, et à envoyer des messages à d'autres utilisateurs.
         </Text>
+
+        {/* Connexion avec un compte existant : pas de mot de passe à créer */}
+        {(
+          [
+            { service: "google", nom: "Google", icone: "logo-google" },
+            { service: "github", nom: "GitHub", icone: "logo-github" },
+          ] as const
+        ).map((s) => (
+          <Pressable
+            key={s.service}
+            disabled={envoi}
+            onPress={async () => {
+              setErreur(null);
+              setEnvoi(true);
+              try {
+                await connecterAvec(s.service);
+              } catch (e) {
+                setErreur(traduireErreur(e));
+              } finally {
+                setEnvoi(false);
+              }
+            }}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              paddingVertical: 12,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: couleurs.bordure,
+              backgroundColor: couleurs.carte,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Ionicons name={s.icone} size={20} color={couleurs.texte} />
+            <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Continuer avec {s.nom}</Text>
+          </Pressable>
+        ))}
+
+        {/* Séparateur « ou » entre les deux façons de se connecter */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 4 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: couleurs.bordure }} />
+          <Text style={{ color: couleurs.texteSecondaire }}>ou avec ton e-mail</Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: couleurs.bordure }} />
+        </View>
 
         {mode === "inscription" && (
           <TextInput
