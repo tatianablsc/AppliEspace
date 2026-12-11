@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import BoutonCompte from "../../composants/BoutonCompte";
 import BoutonModeNuit from "../../composants/BoutonModeNuit";
+import { POLICES } from "../../theme/design";
 import { useModeNuit } from "../../theme/ModeNuit";
 
 export default function PhotoLayout() {
@@ -10,7 +11,10 @@ export default function PhotoLayout() {
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: couleurs.fond },
-        headerTintColor: couleurs.texte,
+        headerShadowVisible: false,
+        headerTintColor: couleurs.titre,
+        headerTitleStyle: { fontFamily: POLICES.titre, fontSize: 24 },
+        headerTitleAlign: "center",
         headerRight: () => <BoutonModeNuit />,
         contentStyle: { backgroundColor: couleurs.fond },
       }}
