@@ -2,7 +2,7 @@
 
 Application mobile pour observer le ciel : savoir si la soirée est bonne pour observer, suivre la Station spatiale internationale (ISS), reconnaître les étoiles et les constellations avec la caméra, voir les photos de la NASA et les prochains lancements de fusées, et partager tout ça avec ses amis.
 
-Projet de fin d'études, Bachelor informatique, ECE.
+Projet de développement mobile, Bachelor informatique, ECE.
 
 ## Aperçu
 
