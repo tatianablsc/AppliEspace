@@ -1,20 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import Bouton from "../composants/Bouton";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Bouton, Carte, Champ, Chargement, Onglets, Texte } from "../composants/ui";
 import { useCompte } from "../compte/Compte";
 import Amis from "./Amis";
 import Carnet from "./Carnet";
 import Messagerie from "./Messagerie";
+import { ARRONDIS, ESPACES, POLICES, TAILLES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 
 // Supabase renvoie ses erreurs en anglais : on traduit les plus courantes.
@@ -64,17 +56,6 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
   // Quand on est connecté : quelle partie du compte est affichée.
   const [onglet, setOnglet] = useState<Onglet>(ongletInitial);
 
-  const styleChamp = {
-    backgroundColor: couleurs.carte,
-    color: couleurs.texte,
-    borderColor: couleurs.bordure,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-  };
-
   // Vérifications faites dans l'appli, avant d'envoyer quoi que ce soit.
   function verifier(): string | null {
     if (mode === "inscription" && pseudoSaisi.trim().length < 3)
@@ -113,43 +94,66 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
   }
 
   if (chargement) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color={couleurs.texte} />
-      </View>
-    );
+    return <Chargement />;
   }
 
   // ----- Connecté : on affiche le compte -----
   if (session) {
-    // Les infos du compte sont affichées en haut du carnet d'observation.
+    // Les infos du compte sont affichées en haut de chaque onglet.
+    const initiale = (pseudo ?? "?").charAt(0).toUpperCase();
     const infosCompte = (
-      <View style={{ gap: 8 }}>
-        <Text style={{ color: couleurs.texteSecondaire }}>Connectée en tant que</Text>
-        {nouveauPseudo === null ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Text style={{ color: couleurs.texte, fontSize: 28, fontWeight: "bold" }}>
-              {pseudo ?? "…"}
-            </Text>
-            <Pressable
-              onPress={() => setNouveauPseudo(pseudo ?? "")}
-              hitSlop={10}
-              accessibilityLabel="Changer de pseudo"
-            >
-              <Ionicons name="pencil" size={18} color={couleurs.texteSecondaire} />
-            </Pressable>
+      <View style={{ gap: ESPACES.m }}>
+        <Carte style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.m }}>
+          {/* Rond avec la première lettre du pseudo */}
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: ARRONDIS.rond,
+              backgroundColor: couleurs.accent,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Texte variante="grandTitre" couleur={couleurs.texteSurAccent}>
+              {initiale}
+            </Texte>
           </View>
-        ) : (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <TextInput
-              value={nouveauPseudo}
-              onChangeText={setNouveauPseudo}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoFocus
-              style={[styleChamp, { flex: 1 }]}
-            />
-            <Pressable
+
+          <View style={{ flex: 1, gap: 2 }}>
+            {nouveauPseudo === null ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
+                <Texte variante="titre" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {pseudo ?? "…"}
+                </Texte>
+                <Pressable
+                  onPress={() => setNouveauPseudo(pseudo ?? "")}
+                  hitSlop={10}
+                  accessibilityLabel="Changer de pseudo"
+                >
+                  <Ionicons name="pencil" size={16} color={couleurs.texteSecondaire} />
+                </Pressable>
+              </View>
+            ) : (
+              <Champ
+                value={nouveauPseudo}
+                onChangeText={setNouveauPseudo}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+              />
+            )}
+            <Texte variante="petit" numberOfLines={1}>
+              {session.user.email}
+            </Texte>
+          </View>
+        </Carte>
+
+        {nouveauPseudo !== null && (
+          <View style={{ flexDirection: "row", gap: ESPACES.s }}>
+            <Bouton
+              titre="Enregistrer le pseudo"
+              petit
               onPress={() => {
                 const valeur = nouveauPseudo.trim();
                 if (valeur.length < 3) {
@@ -163,59 +167,22 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
                   })
                   .catch((e) => setErreur(traduireErreur(e)));
               }}
-              hitSlop={10}
-            >
-              <Text style={{ color: couleurs.accent, fontWeight: "bold" }}>OK</Text>
-            </Pressable>
-            <Pressable onPress={() => setNouveauPseudo(null)} hitSlop={10}>
-              <Text style={{ color: couleurs.texteSecondaire }}>Annuler</Text>
-            </Pressable>
+            />
+            <Bouton titre="Annuler" variante="discret" petit onPress={() => setNouveauPseudo(null)} />
           </View>
         )}
-        <Text style={{ color: couleurs.texteSecondaire }}>{session.user.email}</Text>
-        <Bouton
-          titre="Se déconnecter"
-          onPress={() => deconnecter().catch((e) => setErreur(traduireErreur(e)))}
-          style={{ alignSelf: "flex-start", marginTop: 8 }}
-        />
-        {erreur && <Text style={{ color: "#FF3B30" }}>{erreur}</Text>}
+        {erreur && <Texte variante="petit" couleur={couleurs.danger}>{erreur}</Texte>}
 
-        {/* Deux onglets : le carnet (avec les badges) et les messages */}
-        <View
-          style={{
-            flexDirection: "row",
-            backgroundColor: couleurs.carte,
-            borderRadius: 10,
-            padding: 4,
-            marginTop: 12,
-          }}
-        >
-          {(["carnet", "messages", "amis"] as const).map((o) => {
-            const actif = onglet === o;
-            return (
-              <Pressable
-                key={o}
-                onPress={() => setOnglet(o)}
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: "center",
-                  backgroundColor: actif ? couleurs.accent : "transparent",
-                }}
-              >
-                <Text
-                  style={{
-                    color: actif ? couleurs.texteSurAccent : couleurs.texte,
-                    fontWeight: "bold",
-                  }}
-                >
-                  {o === "carnet" ? "Carnet" : o === "messages" ? "Messages" : "Amis"}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* Trois onglets : le carnet (avec les badges), les messages et les amis */}
+        <Onglets
+          options={[
+            { valeur: "carnet", libelle: "Carnet" },
+            { valeur: "messages", libelle: "Messages" },
+            { valeur: "amis", libelle: "Amis" },
+          ]}
+          valeur={onglet}
+          onChange={setOnglet}
+        />
       </View>
     );
 
@@ -227,6 +194,24 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
         {onglet === "carnet" && <Carnet entete={infosCompte} />}
         {onglet === "messages" && <Messagerie entete={infosCompte} />}
         {onglet === "amis" && <Amis entete={infosCompte} />}
+        {/* Barre du bas, toujours visible : se déconnecter */}
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: couleurs.bordure,
+            paddingHorizontal: ESPACES.m,
+            paddingVertical: ESPACES.s,
+          }}
+        >
+          <Bouton
+            titre="Se déconnecter"
+            icone="log-out-outline"
+            variante="discret"
+            petit
+            large
+            onPress={() => deconnecter().catch((e) => setErreur(traduireErreur(e)))}
+          />
+        </View>
       </KeyboardAvoidingView>
     );
   }
@@ -237,14 +222,20 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView contentContainerStyle={{ padding: 24, gap: 14 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ color: couleurs.texte, fontSize: 24, fontWeight: "bold" }}>
-          {mode === "connexion" ? "Connexion" : "Créer un compte"}
-        </Text>
-        <Text style={{ color: couleurs.texteSecondaire }}>
-          Le compte est facultatif. Il sert à garder tes favoris et ton carnet
-          d'observation, et à envoyer des messages à d'autres utilisateurs.
-        </Text>
+      <ScrollView
+        contentContainerStyle={{ padding: ESPACES.l, gap: ESPACES.m, paddingBottom: ESPACES.l * 2 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ alignItems: "center", gap: ESPACES.s, marginBottom: ESPACES.s }}>
+          <Ionicons name="sparkles-outline" size={32} color={couleurs.accentTexte} />
+          <Texte variante="grandTitre" centre>
+            {mode === "connexion" ? "Bon retour parmi les étoiles" : "Créer un compte"}
+          </Texte>
+          <Texte variante="petit" centre>
+            Le compte est facultatif. Il sert à garder tes favoris et ton carnet
+            d'observation, et à envoyer des messages à tes amis.
+          </Texte>
+        </View>
 
         {/* Connexion avec un compte existant : pas de mot de passe à créer */}
         {(
@@ -271,9 +262,9 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
-              gap: 10,
-              paddingVertical: 12,
-              borderRadius: 8,
+              gap: ESPACES.s,
+              paddingVertical: 13,
+              borderRadius: ARRONDIS.bouton,
               borderWidth: 1,
               borderColor: couleurs.bordure,
               backgroundColor: couleurs.carte,
@@ -281,32 +272,28 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
             })}
           >
             <Ionicons name={s.icone} size={20} color={couleurs.texte} />
-            <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Continuer avec {s.nom}</Text>
+            <Texte variante="gras">Continuer avec {s.nom}</Texte>
           </Pressable>
         ))}
 
         {/* Séparateur « ou » entre les deux façons de se connecter */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s, marginVertical: ESPACES.xs }}>
           <View style={{ flex: 1, height: 1, backgroundColor: couleurs.bordure }} />
-          <Text style={{ color: couleurs.texteSecondaire }}>ou avec ton e-mail</Text>
+          <Texte variante="petit">ou avec ton e-mail</Texte>
           <View style={{ flex: 1, height: 1, backgroundColor: couleurs.bordure }} />
         </View>
 
         {mode === "inscription" && (
-          <TextInput
-            style={styleChamp}
+          <Champ
             placeholder="Pseudo (visible par les autres)"
-            placeholderTextColor={couleurs.texteSecondaire}
             value={pseudoSaisi}
             onChangeText={setPseudoSaisi}
             autoCapitalize="none"
             autoCorrect={false}
           />
         )}
-        <TextInput
-          style={styleChamp}
+        <Champ
           placeholder="Adresse e-mail"
-          placeholderTextColor={couleurs.texteSecondaire}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -314,28 +301,23 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
           keyboardType="email-address"
           textContentType="emailAddress"
         />
-        <TextInput
-          style={styleChamp}
+        <Champ
           placeholder="Mot de passe (6 caractères minimum)"
-          placeholderTextColor={couleurs.texteSecondaire}
           value={motDePasse}
           onChangeText={setMotDePasse}
           secureTextEntry
           textContentType={mode === "inscription" ? "newPassword" : "password"}
         />
 
-        {erreur && <Text style={{ color: "#FF3B30" }}>{erreur}</Text>}
-        {info && <Text style={{ color: "#34C759" }}>{info}</Text>}
+        {erreur && <Texte variante="petit" couleur={couleurs.danger}>{erreur}</Texte>}
+        {info && <Texte variante="petit" couleur={couleurs.positif}>{info}</Texte>}
 
-        {envoi ? (
-          <ActivityIndicator color={couleurs.texte} />
-        ) : (
-          <Bouton
-            titre={mode === "connexion" ? "Se connecter" : "Créer mon compte"}
-            onPress={valider}
-            style={{ alignItems: "center" }}
-          />
-        )}
+        <Bouton
+          titre={mode === "connexion" ? "Se connecter" : "Créer mon compte"}
+          onPress={valider}
+          chargement={envoi}
+          large
+        />
 
         <Pressable
           onPress={() => {
@@ -343,12 +325,18 @@ export default function EcranCompte({ ongletInitial = "carnet" }: { ongletInitia
             setErreur(null);
             setInfo(null);
           }}
+          hitSlop={8}
         >
-          <Text style={{ color: couleurs.texteSecondaire, textAlign: "center" }}>
-            {mode === "connexion"
-              ? "Pas encore de compte ? Créer un compte"
-              : "Déjà un compte ? Se connecter"}
-          </Text>
+          <Texte variante="petit" centre>
+            {mode === "connexion" ? "Pas encore de compte ? " : "Déjà un compte ? "}
+            <Texte
+              variante="petit"
+              couleur={couleurs.accentTexte}
+              style={{ fontFamily: POLICES.texteGras, fontSize: TAILLES.petit }}
+            >
+              {mode === "connexion" ? "Créer un compte" : "Se connecter"}
+            </Texte>
+          </Texte>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
