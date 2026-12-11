@@ -1,0 +1,36 @@
+import "react-native-url-polyfill/auto";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createClient } from "@supabase/supabase-js";
+import { AppState } from "react-native";
+
+// L'adresse du projet Supabase et sa clé publique sont dans le fichier .env.
+// La clé publique peut être dans l'appli : ce sont les règles de sécurité
+// (RLS) de la base qui décident ce que chaque utilisateur a le droit de lire
+// ou de modifier.
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const cle = process.env.EXPO_PUBLIC_SUPABASE_KEY;
+
+if (!url || !cle) {
+  throw new Error("Adresse ou clé Supabase manquante dans le fichier .env.");
+}
+
+export const supabase = createClient(url, cle, {
+  auth: {
+    // La session (le fait d'être connecté) est enregistrée dans le
+    // téléphone : on reste connecté même après avoir fermé l'appli.
+    storage: AsyncStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
+
+// Le jeton de connexion expire au bout d'une heure. Supabase le renouvelle
+// tout seul, mais seulement quand l'appli est ouverte à l'écran.
+AppState.addEventListener("change", (etat) => {
+  if (etat === "active") {
+    supabase.auth.startAutoRefresh();
+  } else {
+    supabase.auth.stopAutoRefresh();
+  }
+});
