@@ -72,6 +72,13 @@ Le compte est facultatif (« continuer sans compte »). On peut se connecter ave
 
 React Native avec Expo (Expo Router pour la navigation), TypeScript, Supabase (base PostgreSQL avec règles de sécurité RLS), satellite.js pour les calculs d'orbite.
 
+## Prérequis
+
+- **Node.js** installé sur l'ordinateur (pour `npm` et `npx`).
+- L'application **Expo Go** sur le téléphone, à télécharger sur l'[App Store](https://apps.apple.com/app/expo-go/id982107779) (iPhone) ou sur [Google Play](https://play.google.com/store/apps/details?id=host.exp.exponent) (Android). Le projet utilise le SDK 58 d'Expo : il faut une version d'Expo Go compatible avec ce SDK.
+- Un téléphone avec GPS, caméra, boussole et accéléromètre : l'appli s'en sert (voir plus haut).
+- Un projet [Supabase](https://supabase.com) gratuit, pour les comptes et les messages.
+
 ## Lancer le projet
 
 1. Installer les dépendances :
