@@ -6,6 +6,7 @@ import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
+  Switch,
   Modal,
   Platform,
   Pressable,
@@ -44,6 +45,9 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
   const [destinataire, setDestinataire] = useState<Utilisateur | null>(null);
   const [prenom, setPrenom] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  // Option « Cacher sous l'ISS » : le message ne s'ouvrira que pendant un
+  // passage de l'ISS au-dessus du destinataire.
+  const [sousIss, setSousIss] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
   const couleurAccent = modeNuit ? couleurs.texte : "#AF52DE";
@@ -85,6 +89,7 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
     setRecherche("");
     setDestinataire(null);
     setPrenom(null);
+    setSousIss(false);
     setOuvert(true);
   }
 
@@ -108,9 +113,20 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
     }
     setEnvoi(true);
     try {
-      await envoyerMessage({ destinataireId: destinataire.id, type, contenu: message.trim(), donnees });
+      await envoyerMessage({
+        destinataireId: destinataire.id,
+        type,
+        contenu: message.trim(),
+        donnees,
+        cacheSousIss: sousIss,
+      });
       setOuvert(false);
-      Alert.alert("Envoyé", `Ton message est parti chez ${destinataire.pseudo}.`);
+      Alert.alert(
+        "Envoyé",
+        sousIss
+          ? `Ton message est caché sous l'ISS : ${destinataire.pseudo} pourra l'ouvrir au prochain passage de l'ISS au-dessus de chez lui.`
+          : `Ton message est parti chez ${destinataire.pseudo}.`
+      );
     } catch (e) {
       Alert.alert("Envoyer", e instanceof Error ? e.message : "Une erreur est survenue.");
     } finally {
@@ -244,6 +260,26 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
                   multiline
                   style={[styleChamp, { minHeight: 90, textAlignVertical: "top" }]}
                 />
+                {/* Option : cacher le message sous l'ISS */}
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 10,
+                    backgroundColor: couleurs.carte,
+                    borderRadius: 12,
+                    padding: 12,
+                  }}
+                >
+                  <Ionicons name="planet" size={22} color={modeNuit ? couleurs.texte : "#5E5CE6"} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Cacher sous l'ISS</Text>
+                    <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
+                      Ton ami ne pourra l'ouvrir que pendant un passage de l'ISS au-dessus de chez lui.
+                    </Text>
+                  </View>
+                  <Switch value={sousIss} onValueChange={setSousIss} />
+                </View>
                 {envoi ? (
                   <ActivityIndicator color={couleurs.texte} />
                 ) : (

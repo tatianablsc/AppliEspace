@@ -4,7 +4,9 @@ import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native
 import { listerMessages, marquerOuvert, Message } from "../api/messages";
 import Bouton from "../composants/Bouton";
 import ImageEspace from "../composants/ImageEspace";
+import MessageVerrouille from "../composants/MessageVerrouille";
 import { formaterHeure, formaterJour } from "../partage/partagerPassage";
+import { usePassagesIss } from "../partage/usePassagesIss";
 import { useModeNuit } from "../theme/ModeNuit";
 import { useCompte } from "./Compte";
 
@@ -45,13 +47,32 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
   const nonLu = (m: Message) => m.destinataire_id === monId && m.ouvert_le === null;
   const nombreNonLus = messages.filter(nonLu).length;
 
-  // En touchant un message non lu, on le marque comme ouvert sur Supabase,
-  // puis on met la liste à jour sans tout recharger.
-  function ouvrir(m: Message) {
-    if (!nonLu(m)) return;
+  // Un message reçu, caché sous l'ISS, et pas encore ouvert : il reste
+  // verrouillé jusqu'au prochain passage de l'ISS au-dessus de nous.
+  const verrouille = (m: Message) => m.cache_sous_iss && nonLu(m);
+  const aDesVerrouilles = messages.some(verrouille);
+  // Les passages ne sont calculés que s'il y a au moins un message verrouillé.
+  const iss = usePassagesIss(aDesVerrouilles);
+
+  // On marque le message comme ouvert sur Supabase, puis on met la liste à
+  // jour sans tout recharger.
+  function marquer(m: Message) {
     const maintenant = new Date().toISOString();
     setMessages((liste) => liste.map((x) => (x.id === m.id ? { ...x, ouvert_le: maintenant } : x)));
     marquerOuvert(m.id).catch(() => {});
+  }
+
+  // En touchant un message non lu, on le marque comme ouvert. Un message
+  // caché sous l'ISS ne s'ouvre pas comme ça : il a son propre bouton.
+  function ouvrir(m: Message) {
+    if (!nonLu(m) || m.cache_sous_iss) return;
+    marquer(m);
+  }
+
+  // Bouton du message verrouillé : on vérifie une dernière fois que l'ISS
+  // passe bien en ce moment avant d'ouvrir.
+  function ouvrirSousIss(m: Message) {
+    if (iss.enCours) marquer(m);
   }
 
   const rose = modeNuit ? couleurs.texte : "#FF2D55";
@@ -162,8 +183,34 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: rose }} />
               )}
             </View>
-            <Text style={{ color: couleurs.texte, lineHeight: 20 }}>{item.contenu}</Text>
-            {piecesJointe(item)}
+            {verrouille(item) ? (
+              <MessageVerrouille
+                expediteur={autre ?? "?"}
+                enCours={iss.enCours}
+                prochain={iss.prochain}
+                maintenant={iss.maintenant}
+                pret={iss.pret}
+                erreur={iss.erreur}
+                onOuvrir={() => ouvrirSousIss(item)}
+              />
+            ) : (
+              <>
+                {item.cache_sous_iss && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Ionicons name="planet" size={16} color={modeNuit ? couleurs.texte : "#5E5CE6"} />
+                    <Text style={{ color: modeNuit ? couleurs.texte : "#5E5CE6", fontSize: 12, fontWeight: "bold" }}>
+                      {recu
+                        ? "Ouvert pendant un passage de l'ISS"
+                        : item.ouvert_le
+                          ? "Caché sous l'ISS · ouvert par ton ami"
+                          : "Caché sous l'ISS · pas encore ouvert"}
+                    </Text>
+                  </View>
+                )}
+                <Text style={{ color: couleurs.texte, lineHeight: 20 }}>{item.contenu}</Text>
+                {piecesJointe(item)}
+              </>
+            )}
           </Pressable>
         );
       }}
