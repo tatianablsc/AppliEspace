@@ -1,4 +1,3 @@
-import { Contact } from "expo-contacts";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import {
@@ -40,7 +39,6 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
   const [amis, setAmis] = useState<Utilisateur[]>([]);
   const [chargementAmis, setChargementAmis] = useState(false);
   const [destinataire, setDestinataire] = useState<Utilisateur | null>(null);
-  const [prenom, setPrenom] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   // Option « Cacher sous l'ISS » : le message ne s'ouvrira que pendant un
   // passage de l'ISS au-dessus du destinataire.
@@ -73,10 +71,10 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
     a.pseudo.toLowerCase().includes(recherche.trim().toLowerCase())
   );
 
-  // Quand le prénom change, le texte proposé est recalculé.
+  // À chaque ouverture de la fenêtre, on repart du texte proposé.
   useEffect(() => {
-    setMessage(texte(prenom));
-  }, [prenom, ouvert]);
+    setMessage(texte(null));
+  }, [ouvert]);
 
   function ouvrir() {
     if (!session) {
@@ -88,22 +86,9 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
     }
     setRecherche("");
     setDestinataire(null);
-    setPrenom(null);
     setSousIss(false);
     setDansConstellation(false);
     setOuvert(true);
-  }
-
-  // Le prénom vient des contacts du téléphone, choisi au moment de l'envoi.
-  async function choisirDansContacts() {
-    try {
-      const contact = await Contact.presentPicker();
-      if (!contact) return; // l'utilisateur a annulé
-      const prenomContact = await contact.getGivenName();
-      if (prenomContact) setPrenom(prenomContact);
-    } catch {
-      Alert.alert("Contacts", "Impossible d'ouvrir tes contacts. Vérifie l'autorisation dans les réglages.");
-    }
   }
 
   async function envoyer() {
@@ -242,13 +227,6 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
             {destinataire && (
               <>
                 {etape(2, "Ton message")}
-                <Bouton
-                  titre={prenom ? `Prénom : ${prenom} (changer)` : "Ajouter son prénom depuis mes contacts"}
-                  icone="people-outline"
-                  variante="secondaire"
-                  petit
-                  onPress={choisirDansContacts}
-                />
                 <Champ value={message} onChangeText={setMessage} multiline />
                 {/* Option : cacher le message sous l'ISS */}
                 <Carte style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.m }}>
