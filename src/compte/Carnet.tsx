@@ -20,6 +20,7 @@ import {
 } from "../api/observations";
 import Bouton from "../composants/Bouton";
 import { useModeNuit } from "../theme/ModeNuit";
+import Badges from "./Badges";
 
 // Une icône et une couleur par catégorie, pour repérer d'un coup d'œil.
 const STYLE_CATEGORIE: Record<Categorie, { icone: keyof typeof Ionicons.glyphMap; couleur: string }> = {
@@ -125,6 +126,7 @@ export default function Carnet({ entete }: { entete: ReactElement }) {
   const enteteComplet = (
     <View style={{ gap: 16, marginBottom: 8 }}>
       {entete}
+      {!chargement && !erreur && <Badges observations={observations} />}
       <Text style={{ color: couleurs.texte, fontSize: 22, fontWeight: "bold", marginTop: 8 }}>
         Mon carnet d'observation
       </Text>
