@@ -1,4 +1,6 @@
 import { Provider, Session } from "@supabase/supabase-js";
+import Constants, { ExecutionEnvironment } from "expo-constants";
+import { getBundleOrigin } from "expo/internal/bundle-origin";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
@@ -21,6 +23,27 @@ type ValeurCompte = {
 };
 
 const ContexteCompte = createContext<ValeurCompte | null>(null);
+
+// L'adresse de retour dans l'appli après une connexion Google ou GitHub.
+// Dans Expo Go, elle ressemble à exps://xxxx.on.expo.app/--/auth ; dans
+// l'appli installée, à appliespace://auth.
+function adresseDeRetour(): string {
+  const adresse = Linking.createURL("auth");
+  // Sur certains téléphones, dans Expo Go, createURL renvoie appliespace://auth.
+  // Expo Go ne sait pas ouvrir cette adresse : la page de connexion reste
+  // alors bloquée. On reconstruit l'adresse Expo Go à partir du serveur
+  // d'où l'appli a été chargée.
+  const dansExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+  if (dansExpoGo && !adresse.startsWith("exp")) {
+    const origine = getBundleOrigin();
+    if (origine) {
+      const serveur = new URL(origine);
+      const schema = serveur.protocol === "https:" ? "exps" : "exp";
+      return `${schema}://${serveur.host}/--/auth`;
+    }
+  }
+  return adresse;
+}
 
 // Va chercher le pseudo de l'utilisateur dans la table profils.
 async function lirePseudo(id: string): Promise<string | null> {
@@ -78,9 +101,8 @@ export function FournisseurCompte({ children }: { children: ReactNode }) {
   }
 
   async function connecterAvec(service: "google" | "github") {
-    // 1. L'adresse de retour dans l'appli. Dans Expo Go elle ressemble à
-    //    exp://xxxx/--/auth ; dans l'appli installée, appliespace://auth.
-    const adresseRetour = Linking.createURL("auth");
+    // 1. L'adresse de retour dans l'appli (voir adresseDeRetour plus haut).
+    const adresseRetour = adresseDeRetour();
 
     // 2. Supabase prépare l'adresse de la page de connexion du service.
     //    skipBrowserRedirect : on ouvre la page nous-mêmes, juste après.
