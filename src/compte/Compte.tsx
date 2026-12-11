@@ -1,4 +1,6 @@
-import { Session } from "@supabase/supabase-js";
+import { Provider, Session } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../api/supabase";
 
@@ -12,6 +14,9 @@ type ValeurCompte = {
   // doit d'abord confirmer son adresse e-mail.
   inscrire: (email: string, motDePasse: string, pseudo: string) => Promise<boolean>;
   connecter: (email: string, motDePasse: string) => Promise<void>;
+  // Connexion (ou inscription) avec un compte Google ou GitHub.
+  connecterAvec: (service: "google" | "github") => Promise<void>;
+  changerPseudo: (nouveau: string) => Promise<void>;
   deconnecter: () => Promise<void>;
 };
 
@@ -72,6 +77,48 @@ export function FournisseurCompte({ children }: { children: ReactNode }) {
     if (error) throw error;
   }
 
+  async function connecterAvec(service: "google" | "github") {
+    // 1. L'adresse de retour dans l'appli. Dans Expo Go elle ressemble à
+    //    exp://xxxx/--/auth ; dans l'appli installée, appliespace://auth.
+    const adresseRetour = Linking.createURL("auth");
+
+    // 2. Supabase prépare l'adresse de la page de connexion du service.
+    //    skipBrowserRedirect : on ouvre la page nous-mêmes, juste après.
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: service as Provider,
+      options: { redirectTo: adresseRetour, skipBrowserRedirect: true },
+    });
+    if (error || !data.url) throw error ?? new Error("Connexion impossible.");
+
+    // 3. On ouvre la page de Google ou GitHub dans une fenêtre de navigateur.
+    //    Elle se ferme toute seule quand le service renvoie vers adresseRetour.
+    const resultat = await WebBrowser.openAuthSessionAsync(data.url, adresseRetour);
+    if (resultat.type !== "success") return; // fenêtre fermée par l'utilisateur
+
+    // 4. L'adresse de retour contient un « code » : on l'échange contre la
+    //    session. onAuthStateChange met ensuite l'appli à jour toute seule.
+    const { queryParams } = Linking.parse(resultat.url);
+    const code = queryParams?.code;
+    if (typeof code !== "string") {
+      throw new Error(String(queryParams?.error_description ?? "Connexion annulée."));
+    }
+    const echange = await supabase.auth.exchangeCodeForSession(code);
+    if (echange.error) throw echange.error;
+  }
+
+  async function changerPseudo(nouveau: string) {
+    if (!idUtilisateur) return;
+    const { error } = await supabase
+      .from("profils")
+      .update({ pseudo: nouveau })
+      .eq("id", idUtilisateur);
+    if (error) {
+      // 23505 : code PostgreSQL d'une valeur « unique » déjà utilisée.
+      throw new Error(error.code === "23505" ? "Ce pseudo est déjà pris." : "Impossible de changer le pseudo.");
+    }
+    setPseudo(nouveau);
+  }
+
   async function deconnecter() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
@@ -79,7 +126,16 @@ export function FournisseurCompte({ children }: { children: ReactNode }) {
 
   return (
     <ContexteCompte.Provider
-      value={{ session, pseudo, chargement, inscrire, connecter, deconnecter }}
+      value={{
+        session,
+        pseudo,
+        chargement,
+        inscrire,
+        connecter,
+        connecterAvec,
+        changerPseudo,
+        deconnecter,
+      }}
     >
       {children}
     </ContexteCompte.Provider>

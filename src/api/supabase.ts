@@ -22,6 +22,9 @@ export const supabase = createClient(url, cle, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // PKCE : pour la connexion avec Google ou GitHub, Supabase renvoie un
+    // « code » à usage unique, que l'appli échange ensuite contre la session.
+    flowType: "pkce",
   },
 });
 
