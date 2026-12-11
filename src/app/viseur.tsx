@@ -2,8 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, PanResponder, Pressable, Text, View } from "react-native";
-import { Bouton, EtatVide, Texte } from "../composants/ui";
+import { ActivityIndicator, Alert, PanResponder, Pressable, Text, Vibration, View } from "react-native";
+import { Bouton, Champ, EtatVide, Texte } from "../composants/ui";
 import { ARRONDIS, ESPACES, POLICES } from "../theme/design";
 import { getCatalogue } from "../api/catalogue";
 import { getMaPosition } from "../api/localisation";
@@ -15,6 +15,10 @@ import { useModeNuit } from "../theme/ModeNuit";
 import { Visee } from "../api/messages";
 import FenetreSurprise from "../composants/FenetreSurprise";
 import { useVisee } from "../partage/useVisee";
+import { ajouterObservation } from "../api/observations";
+import { useSecousse } from "../capteurs/useSecousse";
+import EtoileFilante from "../composants/EtoileFilante";
+import { useCompte } from "../compte/Compte";
 
 export default function Viseur() {
   const { modeNuit, couleurs } = useModeNuit();
@@ -33,6 +37,50 @@ export default function Viseur() {
   const [visee, setVisee] = useState<Visee | null>(null);
   // La visée ne compte que si l'écran du Viseur est affiché.
   const { messageRevele, fermerMessage, regards, fermerRegards } = useVisee(ecranVisible ? visee : null);
+
+  // Étoile filante cachée : secouer le téléphone dans le Viseur en fait
+  // passer une, puis une fenêtre propose de faire un vœu.
+  const { session } = useCompte();
+  const [etoileFilante, setEtoileFilante] = useState(false);
+  const [fenetreVoeu, setFenetreVoeu] = useState(false);
+  const [voeu, setVoeu] = useState("");
+  const [enregistrement, setEnregistrement] = useState(false);
+  const fenetreOuverte = messageRevele !== null || regards.length > 0 || constellationChoisie !== null;
+  function lancerEtoileFilante() {
+    if (etoileFilante || fenetreVoeu || fenetreOuverte) return;
+    Vibration.vibrate(80); // petite vibration au départ de l'étoile
+    setEtoileFilante(true);
+  }
+  // Deux façons de la déclencher : secouer le téléphone, ou toucher
+  // l'écran 3 fois de suite rapidement (plus sûr pendant une démo).
+  useSecousse(lancerEtoileFilante, ecranVisible);
+  const touches = useRef<number[]>([]);
+  function compterTouche() {
+    const maintenant = Date.now();
+    // On garde seulement les touches des 700 dernières millisecondes.
+    touches.current = [...touches.current.filter((t) => maintenant - t < 700), maintenant];
+    if (touches.current.length >= 3) {
+      touches.current = [];
+      lancerEtoileFilante();
+    }
+  }
+
+  async function garderVoeu() {
+    // Sans compte, le vœu reste secret : il n'est enregistré nulle part.
+    if (session && voeu.trim().length > 0) {
+      setEnregistrement(true);
+      try {
+        // Le vœu va dans le carnet d'observation, catégorie « Autre ».
+        await ajouterObservation({ categorie: "autre", objet: "Étoile filante", note: `Mon vœu : ${voeu.trim()}` });
+      } catch {
+        Alert.alert("Vœu", "Impossible de l'enregistrer dans ton carnet.");
+      } finally {
+        setEnregistrement(false);
+      }
+    }
+    setVoeu("");
+    setFenetreVoeu(false);
+  }
 
   // Glisser le doigt de gauche à droite tourne le ciel affiché, pour
   // corriger un petit décalage de la boussole.
@@ -129,6 +177,8 @@ export default function Viseur() {
         })
       }
       {...glisser.panHandlers}
+      // Chaque fois qu'un doigt quitte l'écran : on compte les touches.
+      onTouchEnd={compterTouche}
     >
       {cameraActive && ecranVisible && (
         <CameraView style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} facing="back" />
@@ -202,6 +252,44 @@ export default function Viseur() {
           </Pressable>
         )}
       </View>
+
+      {/* L'étoile filante qui traverse l'écran, puis la fenêtre du vœu */}
+      {etoileFilante && taille.largeur > 0 && (
+        <EtoileFilante
+          largeur={taille.largeur}
+          hauteur={taille.hauteur}
+          couleur={modeNuit ? "#FF4D4D" : "#FFF3C4"}
+          onFin={() => {
+            setEtoileFilante(false);
+            setFenetreVoeu(true);
+          }}
+        />
+      )}
+      <FenetreSurprise
+        visible={fenetreVoeu}
+        icone="sparkles"
+        titre="Une étoile filante !"
+        texte="Vite, fais un vœu."
+        onFermer={() => setFenetreVoeu(false)}
+      >
+        <Champ value={voeu} onChangeText={setVoeu} placeholder="Mon vœu…" multiline />
+        <Bouton
+          titre={session ? "Garder mon vœu dans mon carnet" : "Faire mon vœu"}
+          icone="sparkles-outline"
+          onPress={garderVoeu}
+          chargement={enregistrement}
+          large
+        />
+        <Bouton
+          titre="Le garder secret"
+          variante="discret"
+          onPress={() => {
+            setVoeu("");
+            setFenetreVoeu(false);
+          }}
+          large
+        />
+      </FenetreSurprise>
 
       {/* Un message caché dans la constellation visée vient de s'ouvrir */}
       <FenetreSurprise

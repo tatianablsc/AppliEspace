@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ReactNode } from "react";
-import { Modal, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
 import { ARRONDIS, ESPACES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 import { Texte } from "./ui";
@@ -25,8 +25,12 @@ export default function FenetreSurprise({ visible, icone, couleur, titre, texte,
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onFermer}>
-      {/* Fond sombre transparent derrière la fenêtre */}
-      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center", padding: ESPACES.l }}>
+      {/* Fond sombre transparent derrière la fenêtre. KeyboardAvoidingView
+          remonte la fenêtre quand le clavier s'ouvre (pour le vœu). */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center", padding: ESPACES.l }}
+      >
         <View
           style={{
             backgroundColor: couleurs.fond,
@@ -72,7 +76,7 @@ export default function FenetreSurprise({ visible, icone, couleur, titre, texte,
           {texte && <Texte centre>{texte}</Texte>}
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
