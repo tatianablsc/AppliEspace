@@ -12,6 +12,7 @@ import {
 import Bouton from "../composants/Bouton";
 import { useCompte } from "../compte/Compte";
 import Carnet from "./Carnet";
+import Messagerie from "./Messagerie";
 import { useModeNuit } from "../theme/ModeNuit";
 
 // Supabase renvoie ses erreurs en anglais : on traduit les plus courantes.
@@ -41,6 +42,8 @@ export default function EcranCompte() {
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Quand on est connecté : quelle partie du compte est affichée.
+  const [onglet, setOnglet] = useState<"carnet" | "messages">("carnet");
 
   const styleChamp = {
     backgroundColor: couleurs.carte,
@@ -114,6 +117,43 @@ export default function EcranCompte() {
           style={{ alignSelf: "flex-start", marginTop: 8 }}
         />
         {erreur && <Text style={{ color: "#FF3B30" }}>{erreur}</Text>}
+
+        {/* Deux onglets : le carnet (avec les badges) et les messages */}
+        <View
+          style={{
+            flexDirection: "row",
+            backgroundColor: couleurs.carte,
+            borderRadius: 10,
+            padding: 4,
+            marginTop: 12,
+          }}
+        >
+          {(["carnet", "messages"] as const).map((o) => {
+            const actif = onglet === o;
+            return (
+              <Pressable
+                key={o}
+                onPress={() => setOnglet(o)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  alignItems: "center",
+                  backgroundColor: actif ? couleurs.accent : "transparent",
+                }}
+              >
+                <Text
+                  style={{
+                    color: actif ? couleurs.texteSurAccent : couleurs.texte,
+                    fontWeight: "bold",
+                  }}
+                >
+                  {o === "carnet" ? "Carnet et badges" : "Messages"}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     );
 
@@ -122,7 +162,11 @@ export default function EcranCompte() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Carnet entete={infosCompte} />
+        {onglet === "carnet" ? (
+          <Carnet entete={infosCompte} />
+        ) : (
+          <Messagerie entete={infosCompte} />
+        )}
       </KeyboardAvoidingView>
     );
   }
