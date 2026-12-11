@@ -5,7 +5,8 @@ import { FournisseurCompte } from "../compte/Compte";
 import { FournisseurModeNuit, useModeNuit } from "../theme/ModeNuit";
 import BoutonCompte from "../composants/BoutonCompte";
 import BoutonModeNuit from "../composants/BoutonModeNuit";
-import EcouteMessages from "../notifications/EcouteMessages";
+import PopupMessageIss from "../composants/PopupMessageIss";
+import { FournisseurMessages } from "../notifications/EcouteMessages";
 
 function Onglets() {
   const { modeNuit, couleurs } = useModeNuit();
@@ -82,10 +83,12 @@ function Onglets() {
 export default function Layout() {
   return (
     <FournisseurCompte>
-      <FournisseurModeNuit>
-        <EcouteMessages />
-        <Onglets />
-      </FournisseurModeNuit>
+      <FournisseurMessages>
+        <FournisseurModeNuit>
+          <Onglets />
+          <PopupMessageIss />
+        </FournisseurModeNuit>
+      </FournisseurMessages>
     </FournisseurCompte>
   );
 }
