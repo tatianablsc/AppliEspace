@@ -21,7 +21,7 @@ Projet de fin d'études, Bachelor informatique, ECE.
 | Onglet | Ce qu'on y trouve |
 |---|---|
 | **Ciel** | « Je peux observer ce soir ? » : une note sur 10 calculée avec la météo (nuages) et la Lune, l'heure de la nuit noire, le meilleur moment, le prochain passage visible de l'ISS, et la liste des planètes, constellations et étoiles visibles. |
-| **Viseur** | La caméra filme le ciel et l'appli dessine par-dessus les étoiles, les planètes et les constellations, là où le téléphone pointe. Une fiche par constellation (origine, position, meilleure saison). |
+| **Viseur** | La caméra filme le ciel et l'appli dessine par-dessus les étoiles, les planètes et les constellations, là où le téléphone pointe. L'ISS y apparaît en temps réel avec son trajet des prochaines minutes, et une flèche indique où tourner le téléphone pour la trouver. Une fiche par constellation (origine, position, meilleure saison). |
 | **ISS** | Les prochains passages de l'ISS au-dessus de soi, calculés à partir de sa position GPS. Alerte quelques minutes avant un passage. |
 | **Photo** | La photo du jour de la NASA, les jours précédents, une date au choix et les favoris. |
 | **Lancements** | Les prochains lancements de fusées dans le monde, avec un compte à rebours, les liens vers les vidéos en direct et une alerte 10 minutes avant le décollage. |
@@ -62,7 +62,7 @@ Le compte est facultatif (« continuer sans compte »). On peut se connecter ave
 | Service | Données |
 |---|---|
 | [Open-Meteo](https://open-meteo.com) | Couverture nuageuse |
-| [CelesTrak](https://celestrak.org) | Orbite de l'ISS (TLE), pour calculer ses passages |
+| [CelesTrak](https://celestrak.org) | Orbite de l'ISS (TLE), pour calculer ses passages et sa position en temps réel dans le Viseur |
 | [NASA APOD](https://science.nasa.gov) | Photo astronomique du jour |
 | [Launch Library 2](https://thespacedevs.com) | Lancements de fusées à venir |
 | [d3-celestial](https://github.com/ofrohn/d3-celestial) | Catalogue des étoiles et des constellations |
