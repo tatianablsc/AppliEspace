@@ -1,7 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Visee } from "../api/messages";
 import { Ciel, Direction, NomConstellation, ObjetCiel } from "../astro/ciel";
+import { IssDansLeCiel, PointTrajet } from "../astro/issCiel";
+import { direction as nomDirection } from "../astro/passages";
 import { Repere } from "../capteurs/useOrientation";
 import { ARRONDIS, ESPACES, POLICES, TAILLES } from "../theme/design";
 
@@ -17,6 +20,9 @@ type Props = {
   hauteur: number;
   correction: number; // degrés à ajouter à l'azimut (réglé en glissant le doigt)
   modeNuit: boolean;
+  // L'ISS en temps réel et son chemin dans le ciel (null = pas encore calculée)
+  iss?: IssDansLeCiel | null;
+  trajetIss?: PointTrajet[];
   // appelée quand on touche l'encadré de la constellation visée
   onChoisirConstellation: (constellation: NomConstellation) => void;
   // appelée quand ce qu'on vise au centre de l'écran change
@@ -51,6 +57,21 @@ function projeter(
   return {
     x: cx + (focale * x) / profondeur,
     y: cy - (focale * y) / profondeur,
+  };
+}
+
+// Comme projeter(), mais renvoie juste la direction de l'objet dans les
+// axes du téléphone, même s'il est derrière. Sert à la flèche qui
+// indique où tourner le téléphone pour trouver l'ISS.
+function versTelephone(d: Direction, repere: Repere, correction: number) {
+  const c = Math.cos(correction * (Math.PI / 180));
+  const s = Math.sin(correction * (Math.PI / 180));
+  const e = d.e * c + d.n * s;
+  const n = -d.e * s + d.n * c;
+  return {
+    x: e * repere.est.x + n * repere.nord.x + d.h * repere.haut.x,
+    y: e * repere.est.y + n * repere.nord.y + d.h * repere.haut.y,
+    z: e * repere.est.z + n * repere.nord.z + d.h * repere.haut.z,
   };
 }
 
@@ -108,6 +129,8 @@ export default function CarteCiel({
   hauteur,
   correction,
   modeNuit,
+  iss = null,
+  trajetIss = [],
   onChoisirConstellation,
   onViser,
 }: Props) {
@@ -266,6 +289,69 @@ export default function CarteCiel({
     );
   }
 
+  // ---------- L'ISS en temps réel ----------
+  // Elle a sa propre couleur (rose) pour qu'on ne la confonde pas
+  // avec une étoile ou une planète.
+  const couleurIss = modeNuit ? "#FF6B6B" : "#F4A6C8";
+
+  // Son chemin : trait plein pour là où elle va, très pâle pour là où
+  // elle est déjà passée. Sous l'horizon, encore plus pâle.
+  const traitsIss = [];
+  for (let i = 0; i < trajetIss.length - 1; i++) {
+    const a = trajetIss[i];
+    const b = trajetIss[i + 1];
+    const p1 = projeter(a.direction, repere, correction, focale, cx, cy);
+    const p2 = projeter(b.direction, repere, correction, focale, cx, cy);
+    if (!p1 || !p2 || (!dansEcran(p1) && !dansEcran(p2))) continue;
+    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > largeur * 2) continue;
+    let opacite = b.futur ? 0.9 : 0.3;
+    if (a.hauteur < 0 || b.hauteur < 0) opacite *= OPACITE_SOUS_HORIZON;
+    traitsIss.push(segment(`iss${i}`, p1, p2, couleurIss, 2, opacite));
+  }
+
+  const pointIss = iss ? projeter(iss.direction, repere, correction, focale, cx, cy) : null;
+  const issALEcran = pointIss !== null && dansEcran(pointIss);
+  // L'ISS compte comme « visée » si elle est à moins de 50 px du centre.
+  const issVisee = !!(issALEcran && pointIss && Math.hypot(pointIss.x - cx, pointIss.y - cy) < 50);
+
+  // Si l'ISS est au-dessus de l'horizon mais pas à l'écran, une flèche
+  // collée au bord de l'écran montre de quel côté tourner le téléphone.
+  let flecheIss = null;
+  if (iss && iss.hauteur > 0 && !issALEcran) {
+    const v = versTelephone(iss.direction, repere, correction);
+    // Direction sur l'écran (y vers le bas, d'où le signe moins).
+    const dx = v.x;
+    const dy = -v.y;
+    const norme = Math.hypot(dx, dy) || 1;
+    const ux = dx / norme;
+    const uy = dy / norme;
+    // On avance depuis le centre jusqu'au bord (avec une marge de 40 px).
+    const t = Math.min(
+      Math.abs(ux) > 0.001 ? (cx - 40) / Math.abs(ux) : Infinity,
+      Math.abs(uy) > 0.001 ? (cy - 90) / Math.abs(uy) : Infinity
+    );
+    const angle = Math.atan2(uy, ux) + Math.PI / 2; // l'icône "arrow-up" pointe vers le haut
+    flecheIss = (
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: cx + ux * t - 24,
+          top: cy + uy * t - 24,
+          width: 48,
+          height: 48,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View style={{ transform: [{ rotate: `${angle}rad` }] }}>
+          <Ionicons name="arrow-up-circle" size={34} color={couleurIss} />
+        </View>
+        <Text style={{ color: couleurIss, fontFamily: POLICES.texteGras, fontSize: 11 }}>ISS</Text>
+      </View>
+    );
+  }
+
   const couleurViseur = couleurOr;
 
   // Ce qu'on vise : l'étoile nommée sous le cercle de visée, et la même
@@ -292,6 +378,77 @@ export default function CarteCiel({
       {lignes}
       {noms}
       {objets}
+      {traitsIss}
+
+      {/* L'ISS : un point rose entouré d'un anneau, avec son nom */}
+      {iss && pointIss && issALEcran && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: pointIss.x - 11,
+            top: pointIss.y - 11,
+            opacity: iss.hauteur < 0 ? OPACITE_SOUS_HORIZON + 0.15 : 1,
+          }}
+        >
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              borderWidth: 2,
+              borderColor: couleurIss,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: couleurIss }} />
+          </View>
+          <Text
+            style={{
+              position: "absolute",
+              left: 28,
+              top: 1,
+              width: 120,
+              color: couleurIss,
+              fontFamily: POLICES.texteGras,
+              fontSize: TAILLES.petit,
+            }}
+          >
+            ISS
+          </Text>
+        </View>
+      )}
+      {flecheIss}
+
+      {/* Petit bandeau en haut à gauche : où est l'ISS en ce moment */}
+      {iss && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 12,
+            left: 12,
+            maxWidth: largeur - 90,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: ESPACES.xs,
+            backgroundColor: modeNuit ? "rgba(20,0,0,0.8)" : "rgba(20,24,51,0.75)",
+            borderRadius: ARRONDIS.rond,
+            borderWidth: 1,
+            borderColor: couleurIss,
+            paddingVertical: 6,
+            paddingHorizontal: 12,
+          }}
+        >
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: couleurIss }} />
+          <Text style={{ color: couleurTexte, fontFamily: POLICES.texteMoyen, fontSize: TAILLES.etiquette }}>
+            {iss.hauteur > 0
+              ? `ISS : ${Math.round(iss.hauteur)}° · direction ${nomDirection(iss.azimut)}`
+              : `ISS sous l'horizon · direction ${nomDirection(iss.azimut)}`}
+          </Text>
+        </View>
+      )}
 
       {/* Cercle de visée au centre de l'écran : un anneau en pointillés
           autour d'un anneau plein, avec un point au milieu. */}
@@ -337,7 +494,7 @@ export default function CarteCiel({
       />
 
       {/* Ce qui se trouve au centre du viseur */}
-      {(plusProche || constellationCentre) && (
+      {(issVisee || plusProche || constellationCentre) && (
         <Pressable
           disabled={!constellationCentre}
           onPress={() => constellationCentre && onChoisirConstellation(constellationCentre)}
@@ -354,12 +511,36 @@ export default function CarteCiel({
             gap: ESPACES.xs,
           }}
         >
-          {plusProche && (
+          {issVisee && iss && (
+            <>
+              <Text style={{ color: couleurIss, fontSize: TAILLES.titre, fontFamily: POLICES.titre }}>
+                Station spatiale internationale
+              </Text>
+              <Text style={{ color: couleurSecondaire, fontFamily: POLICES.texte, fontSize: TAILLES.petit }}>
+                {iss.hauteur >= 0
+                  ? `${Math.round(iss.hauteur)}° au-dessus de l'horizon`
+                  : `${Math.round(-iss.hauteur)}° sous l'horizon`}
+                {" · à "}
+                {Math.round(iss.distance).toLocaleString("fr-FR")} km de toi
+              </Text>
+              <Text style={{ color: couleurSecondaire, fontFamily: POLICES.texte, fontSize: TAILLES.petit }}>
+                Altitude {Math.round(iss.altitude)} km · {Math.round(iss.vitesse).toLocaleString("fr-FR")} km/h
+              </Text>
+              <Text style={{ color: couleurTexte, fontFamily: POLICES.texte, fontSize: TAILLES.petit }}>
+                {iss.visible
+                  ? "Visible à l'œil nu en ce moment !"
+                  : iss.hauteur < 0
+                  ? "Cachée par la Terre pour l'instant."
+                  : "Pas visible à l'œil nu (ciel trop clair ou ISS dans l'ombre de la Terre)."}
+              </Text>
+            </>
+          )}
+          {!issVisee && plusProche && (
             <Text style={{ color: couleurOr, fontSize: TAILLES.titre, fontFamily: POLICES.titre }}>
               {plusProche.nom ?? "Étoile sans nom"}
             </Text>
           )}
-          {plusProche && (
+          {!issVisee && plusProche && (
             <Text style={{ color: couleurSecondaire, fontFamily: POLICES.texte, fontSize: TAILLES.petit }}>
               {plusProche.type === "planete"
                 ? "Planète"

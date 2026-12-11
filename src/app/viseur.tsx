@@ -6,7 +6,8 @@ import { ActivityIndicator, Alert, PanResponder, Pressable, Text, Vibration, Vie
 import { Bouton, Champ, EtatVide, Texte } from "../composants/ui";
 import { ARRONDIS, ESPACES, POLICES } from "../theme/design";
 import { getCatalogue } from "../api/catalogue";
-import { getMaPosition } from "../api/localisation";
+import { getMaPosition, Lieu } from "../api/localisation";
+import { useIssEnDirect } from "../astro/useIssEnDirect";
 import { calculerCiel, Ciel, NomConstellation } from "../astro/ciel";
 import { useOrientation } from "../capteurs/useOrientation";
 import CarteCiel from "../composants/CarteCiel";
@@ -32,6 +33,10 @@ export default function Viseur() {
   const [taille, setTaille] = useState({ largeur: 0, hauteur: 0 });
   const [cameraActive, setCameraActive] = useState(true);
   const [correction, setCorrection] = useState(0);
+  // Ta position GPS : il en faut une pour savoir où est l'ISS dans TON ciel.
+  const [lieu, setLieu] = useState<Lieu | null>(null);
+  // L'ISS en temps réel (recalculée chaque seconde quand l'écran est affiché).
+  const { iss, trajet } = useIssEnDirect(lieu, ecranVisible);
   // La constellation dont la fiche est ouverte (null = fiche fermée).
   const [constellationChoisie, setConstellationChoisie] = useState<NomConstellation | null>(null);
   // Ce qu'on vise au centre de l'écran (étoile et constellation).
@@ -111,6 +116,7 @@ export default function Viseur() {
     setErreur(null);
     Promise.all([getCatalogue(), getMaPosition()])
       .then(([catalogue, lieu]) => {
+        setLieu(lieu);
         const recalculer = () =>
           setCiel(calculerCiel(catalogue, lieu.latitude, lieu.longitude));
         recalculer();
@@ -212,6 +218,8 @@ export default function Viseur() {
           hauteur={taille.hauteur}
           correction={correction}
           modeNuit={modeNuit}
+          iss={iss}
+          trajetIss={trajet}
           onChoisirConstellation={setConstellationChoisie}
           onViser={setVisee}
         />
