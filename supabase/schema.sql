@@ -122,6 +122,7 @@ create policy "chacun gère son carnet"
 -- type 'passage_iss'  : un passage de l'ISS partagé (détails dans donnees)
 -- type 'photo'        : une photo NASA partagée (détails dans donnees)
 -- type 'constellation': une constellation partagée (détails dans donnees)
+-- type 'lancement'    : un lancement de fusée partagé (détails dans donnees)
 -- cache_sous_iss      : le message ne s'ouvre que pendant un passage de
 --                       l'ISS au-dessus du destinataire
 -- =========================================================
@@ -132,10 +133,12 @@ create table public.messages (
   destinataire_id uuid not null
     references public.profils (id) on delete cascade,
   type text not null default 'texte'
-    check (type in ('texte', 'passage_iss', 'photo', 'constellation')),
+    check (type in ('texte', 'passage_iss', 'photo', 'constellation', 'lancement', 'regard')),
   contenu text not null,
   donnees jsonb,
   cache_sous_iss boolean not null default false,
+  -- caché dans la constellation du message (voir 08_regards_et_constellations.sql)
+  cache_constellation boolean not null default false,
   ouvert_le timestamptz,
   envoye_le timestamptz not null default now()
 );
@@ -239,3 +242,8 @@ create policy "on envoie en son nom, seulement a ses amis"
 -- REALTIME : l'appli est prévenue des nouveaux messages
 -- =========================================================
 alter publication supabase_realtime add table public.messages;
+
+-- =========================================================
+-- REGARDS CROISÉS : table visees et fonction viser
+-- (le code complet est dans 08_regards_et_constellations.sql)
+-- =========================================================

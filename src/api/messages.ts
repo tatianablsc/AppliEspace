@@ -1,12 +1,14 @@
 import { supabase } from "./supabase";
 
-export type TypeMessage = "texte" | "passage_iss" | "photo" | "constellation";
+export type TypeMessage = "texte" | "passage_iss" | "photo" | "constellation" | "lancement" | "regard";
 
 // Ce qui accompagne le texte, selon le type de message.
 export type DonneesMessage =
   | { date: string; titre: string; url: string } // photo NASA
   | { debut: string; fin: string; direction: string; ville: string | null } // passage de l'ISS
   | { id: string; nom: string } // constellation
+  | { id: string; nom: string; date: string; agence: string | null } // lancement de fusée
+  | { nom: string } // regard croisé : ce que les deux amis visaient
   | null;
 
 export type Message = {
@@ -15,6 +17,7 @@ export type Message = {
   contenu: string;
   donnees: DonneesMessage;
   cache_sous_iss: boolean;
+  cache_constellation: boolean; // caché dans la constellation du message
   ouvert_le: string | null;
   envoye_le: string;
   expediteur_id: string;
@@ -47,6 +50,7 @@ export async function envoyerMessage(message: {
   contenu: string;
   donnees: DonneesMessage;
   cacheSousIss?: boolean;
+  cacheConstellation?: boolean;
 }): Promise<void> {
   const { error } = await supabase.from("messages").insert({
     destinataire_id: message.destinataireId,
@@ -54,6 +58,7 @@ export async function envoyerMessage(message: {
     contenu: message.contenu,
     donnees: message.donnees,
     cache_sous_iss: message.cacheSousIss ?? false,
+    cache_constellation: message.cacheConstellation ?? false,
   });
   if (error) throw new Error("Impossible d'envoyer le message.");
 }
@@ -66,7 +71,7 @@ export async function listerMessages(): Promise<Message[]> {
   const { data, error } = await supabase
     .from("messages")
     .select(
-      "id, type, contenu, donnees, cache_sous_iss, ouvert_le, envoye_le, expediteur_id, destinataire_id, " +
+      "id, type, contenu, donnees, cache_sous_iss, cache_constellation, ouvert_le, envoye_le, expediteur_id, destinataire_id, " +
         "expediteur:profils!messages_expediteur_id_fkey(pseudo), " +
         "destinataire:profils!messages_destinataire_id_fkey(pseudo)"
     )
@@ -82,4 +87,26 @@ export async function marquerOuvert(id: number): Promise<void> {
     .update({ ouvert_le: new Date().toISOString() })
     .eq("id", id);
   if (error) throw new Error("Impossible de mettre à jour le message.");
+}
+
+// Regards croisés : j'enregistre ce que je vise avec le Viseur. La fonction
+// viser (dans Supabase) cherche les amis qui visent la même chose depuis
+// moins d'une minute, leur envoie un message « regard » et me renvoie
+// leurs pseudos.
+export type Visee = {
+  etoile: { id: string; nom: string } | null;
+  constellation: { id: string; nom: string } | null;
+};
+
+export type RegardCroise = { pseudo: string; nom: string };
+
+export async function viser(visee: Visee): Promise<RegardCroise[]> {
+  const { data, error } = await supabase.rpc("viser", {
+    p_etoile: visee.etoile?.id ?? null,
+    p_nom_etoile: visee.etoile?.nom ?? null,
+    p_constellation: visee.constellation?.id ?? null,
+    p_nom_constellation: visee.constellation?.nom ?? null,
+  });
+  if (error) return [];
+  return ((data ?? []) as { pseudo: string; nom: string }[]).map((r) => ({ pseudo: r.pseudo, nom: r.nom }));
 }
