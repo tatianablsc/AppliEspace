@@ -29,12 +29,15 @@ export type NomConstellation = {
   nom: string;
   direction: Direction;
   hauteur: number;
+  ascensionDroite: number; // position fixe sur la sphère céleste, en degrés
+  declinaison: number;
 };
 
 export type Ciel = {
   objets: ObjetCiel[];
   lignes: LigneCiel[];
   constellations: NomConstellation[];
+  latitude: number; // latitude de l'observateur, utile pour les fiches
 };
 
 function versDirection(hauteur: number, azimut: number): Direction {
@@ -114,8 +117,15 @@ export function calculerCiel(
 
   const constellations: NomConstellation[] = catalogue.constellations.map((c) => {
     const pos = placer(c.ascensionDroite, c.declinaison);
-    return { id: c.id, nom: c.nom, direction: pos.direction, hauteur: pos.hauteur };
+    return {
+      id: c.id,
+      nom: c.nom,
+      direction: pos.direction,
+      hauteur: pos.hauteur,
+      ascensionDroite: c.ascensionDroite,
+      declinaison: c.declinaison,
+    };
   });
 
-  return { objets, lignes, constellations };
+  return { objets, lignes, constellations, latitude };
 }
