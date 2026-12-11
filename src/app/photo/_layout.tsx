@@ -1,5 +1,4 @@
 import { Stack } from "expo-router";
-import BoutonCompte from "../../composants/BoutonCompte";
 import BoutonModeNuit from "../../composants/BoutonModeNuit";
 import { POLICES } from "../../theme/design";
 import { useModeNuit } from "../../theme/ModeNuit";
@@ -23,8 +22,9 @@ export default function PhotoLayout() {
         name="index"
         options={{
           title: "Photos de la NASA",
-          // L'onglet Photo a sa propre barre du haut : on y remet l'icône du compte.
-          headerLeft: () => <BoutonCompte />,
+          // La barre du haut de cet écran est dessinée dans index.tsx
+          // (composant EnteteOnglet), pour ressembler aux autres onglets.
+          headerShown: false,
         }}
       />
       <Stack.Screen name="favoris" options={{ title: "Mes favoris" }} />
