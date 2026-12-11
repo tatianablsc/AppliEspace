@@ -1,14 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ReactElement, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, FlatList, View } from "react-native";
 import { getMaPosition } from "../api/localisation";
 import {
   ajouterObservation,
@@ -18,17 +10,18 @@ import {
   Observation,
   supprimerObservation,
 } from "../api/observations";
-import Bouton from "../composants/Bouton";
-import { useModeNuit } from "../theme/ModeNuit";
+import { Bouton, Carte, Champ, EtatVide, Pastille, Texte } from "../composants/ui";
+import { ARRONDIS, ESPACES } from "../theme/design";
+import { Couleurs, useModeNuit } from "../theme/ModeNuit";
 import Badges from "./Badges";
 
 // Une icône et une couleur par catégorie, pour repérer d'un coup d'œil.
-const STYLE_CATEGORIE: Record<Categorie, { icone: keyof typeof Ionicons.glyphMap; couleur: string }> = {
-  iss: { icone: "rocket-outline", couleur: "#FF9500" },
-  planete: { icone: "planet-outline", couleur: "#AF52DE" },
-  etoile: { icone: "star-outline", couleur: "#E6B800" },
-  constellation: { icone: "sparkles-outline", couleur: "#FF2D55" },
-  autre: { icone: "eye-outline", couleur: "#32ADE6" },
+const STYLE_CATEGORIE: Record<Categorie, { icone: keyof typeof Ionicons.glyphMap; couleur: keyof Couleurs }> = {
+  iss: { icone: "globe-outline", couleur: "positif" },
+  planete: { icone: "planet-outline", couleur: "attention" },
+  etoile: { icone: "star-outline", couleur: "accentTexte" },
+  constellation: { icone: "sparkles-outline", couleur: "lavande" },
+  autre: { icone: "eye-outline", couleur: "rose" },
 };
 
 const CATEGORIES: Categorie[] = ["iss", "planete", "etoile", "constellation", "autre"];
@@ -47,7 +40,7 @@ function formaterDate(iso: string): string {
 // observé, et un formulaire pour ajouter une observation à la main.
 // « entete » est affiché tout en haut de la liste (les infos du compte).
 export default function Carnet({ entete }: { entete: ReactElement }) {
-  const { couleurs, modeNuit } = useModeNuit();
+  const { couleurs } = useModeNuit();
   const [observations, setObservations] = useState<Observation[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -115,103 +108,58 @@ export default function Carnet({ entete }: { entete: ReactElement }) {
     ]);
   }
 
-  const styleChamp = {
-    color: couleurs.texte,
-    borderColor: couleurs.bordure,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-  };
-
   const enteteComplet = (
-    <View style={{ gap: 16, marginBottom: 8 }}>
+    <View style={{ gap: ESPACES.m, marginBottom: ESPACES.s }}>
       {entete}
       {!chargement && !erreur && <Badges observations={observations} />}
-      <Text style={{ color: couleurs.texte, fontSize: 22, fontWeight: "bold", marginTop: 8 }}>
-        Mon carnet d'observation
-      </Text>
-      <Text style={{ color: couleurs.texteSecondaire }}>
-        {observations.length === 0
-          ? "Tout ce que tu observes dans le ciel, noté avec la date et le lieu."
-          : `${observations.length} observation${observations.length > 1 ? "s" : ""}. Appui long sur une ligne pour la supprimer.`}
-      </Text>
+      <View style={{ marginTop: ESPACES.s, gap: ESPACES.xs }}>
+        <Texte variante="titre">Mon carnet d'observation</Texte>
+        <Texte variante="petit">
+          {observations.length === 0
+            ? "Tout ce que tu observes dans le ciel, noté avec la date et le lieu."
+            : `${observations.length} observation${observations.length > 1 ? "s" : ""}. Appui long sur une ligne pour la supprimer.`}
+        </Texte>
+      </View>
 
       {!formulaire ? (
-        <Bouton
-          titre="Ajouter une observation"
-          onPress={() => setFormulaire(true)}
-          style={{ alignSelf: "flex-start" }}
-        />
+        <Bouton titre="Ajouter une observation" icone="add" onPress={() => setFormulaire(true)} large />
       ) : (
-        <View style={{ gap: 10, backgroundColor: couleurs.carte, borderRadius: 12, padding: 12 }}>
-          <Text style={{ color: couleurs.texte, fontWeight: "bold" }}>Qu'as-tu observé ?</Text>
+        <Carte couleurBord={couleurs.accentTexte}>
+          <Texte variante="sousTitre">Qu'as-tu observé ?</Texte>
           {/* Les catégories, sous forme de pastilles à toucher */}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {CATEGORIES.map((c) => {
-              const choisie = c === categorie;
-              const couleur = modeNuit ? couleurs.texte : STYLE_CATEGORIE[c].couleur;
-              return (
-                <Pressable
-                  key={c}
-                  onPress={() => setCategorie(c)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 4,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: couleur,
-                    backgroundColor: choisie ? couleur : "transparent",
-                  }}
-                >
-                  <Ionicons
-                    name={STYLE_CATEGORIE[c].icone}
-                    size={16}
-                    color={choisie ? couleurs.fond : couleur}
-                  />
-                  <Text style={{ color: choisie ? couleurs.fond : couleur, fontWeight: "bold" }}>
-                    {NOMS_CATEGORIES[c]}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: ESPACES.s }}>
+            {CATEGORIES.map((c) => (
+              <Pastille
+                key={c}
+                libelle={NOMS_CATEGORIES[c]}
+                icone={STYLE_CATEGORIE[c].icone}
+                couleur={couleurs[STYLE_CATEGORIE[c].couleur]}
+                choisie={c === categorie}
+                onPress={() => setCategorie(c)}
+              />
+            ))}
           </View>
-          <TextInput
+          <Champ
             value={objet}
             onChangeText={setObjet}
             placeholder="Nom : Jupiter, la Lune, une étoile filante..."
-            placeholderTextColor={couleurs.texteSecondaire}
-            style={styleChamp}
           />
-          <TextInput
-            value={note}
-            onChangeText={setNote}
-            placeholder="Une note ? (facultatif)"
-            placeholderTextColor={couleurs.texteSecondaire}
-            multiline
-            style={[styleChamp, { minHeight: 60, textAlignVertical: "top" }]}
-          />
-          {envoi ? (
-            <ActivityIndicator color={couleurs.texte} />
-          ) : (
-            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <Bouton titre="Enregistrer" onPress={ajouter} />
-              <Pressable onPress={() => setFormulaire(false)}>
-                <Text style={{ color: couleurs.texteSecondaire }}>Annuler</Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
+          <Champ value={note} onChangeText={setNote} placeholder="Une note ? (facultatif)" multiline />
+          <View style={{ flexDirection: "row", gap: ESPACES.s, alignItems: "center" }}>
+            <Bouton titre="Enregistrer" onPress={ajouter} chargement={envoi} />
+            <Bouton titre="Annuler" variante="discret" onPress={() => setFormulaire(false)} />
+          </View>
+        </Carte>
       )}
 
-      {chargement && <ActivityIndicator color={couleurs.texte} />}
+      {chargement && <ActivityIndicator color={couleurs.accentTexte} />}
       {erreur && (
-        <View style={{ gap: 8, alignItems: "flex-start" }}>
-          <Text style={{ color: couleurs.texte }}>{erreur}</Text>
-          <Bouton titre="Réessayer" onPress={charger} />
-        </View>
+        <EtatVide
+          icone="cloud-offline-outline"
+          titre="Impossible de charger ton carnet"
+          texte={erreur}
+          action={{ titre: "Réessayer", onPress: charger }}
+        />
       )}
     </View>
   );
@@ -221,38 +169,48 @@ export default function Carnet({ entete }: { entete: ReactElement }) {
       data={observations}
       keyExtractor={(o) => String(o.id)}
       ListHeaderComponent={enteteComplet}
-      contentContainerStyle={{ padding: 24, gap: 10, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: ESPACES.m, gap: ESPACES.s, paddingBottom: ESPACES.l * 2 }}
       keyboardShouldPersistTaps="handled"
+      ListEmptyComponent={
+        !chargement && !erreur ? (
+          <EtatVide
+            icone="telescope-outline"
+            titre="Ton carnet est vide"
+            texte="Ajoute ta première observation, ou touche « Je l'ai observée » sur une fiche de constellation."
+          />
+        ) : undefined
+      }
       renderItem={({ item }) => {
         const style = STYLE_CATEGORIE[item.categorie] ?? STYLE_CATEGORIE.autre;
-        const couleur = modeNuit ? couleurs.texte : style.couleur;
+        const couleur = couleurs[style.couleur];
         return (
-          <Pressable
+          <Carte
             onLongPress={() => demanderSuppression(item)}
-            style={{
-              flexDirection: "row",
-              gap: 12,
-              backgroundColor: couleurs.carte,
-              borderRadius: 12,
-              padding: 12,
-              borderLeftWidth: 4,
-              borderLeftColor: couleur,
-            }}
+            style={{ flexDirection: "row", gap: ESPACES.m, alignItems: "flex-start" }}
           >
-            <Ionicons name={style.icone} size={26} color={couleur} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: couleurs.texte, fontWeight: "bold", fontSize: 16 }}>
-                {item.objet}
-              </Text>
-              <Text style={{ color: couleur, fontSize: 12, fontWeight: "bold" }}>
-                {NOMS_CATEGORIES[item.categorie]}
-              </Text>
-              <Text style={{ color: couleurs.texteSecondaire, fontSize: 12 }}>
-                {formaterDate(item.observe_le)}
-              </Text>
-              {item.note && <Text style={{ color: couleurs.texte, marginTop: 4 }}>{item.note}</Text>}
+            {/* Icône de la catégorie dans un rond */}
+            <View
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: ARRONDIS.rond,
+                borderWidth: 1.5,
+                borderColor: couleur,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Ionicons name={style.icone} size={20} color={couleur} />
             </View>
-          </Pressable>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Texte variante="gras">{item.objet}</Texte>
+              <Texte variante="petit" couleur={couleur}>
+                {NOMS_CATEGORIES[item.categorie]}
+              </Texte>
+              <Texte variante="petit">{formaterDate(item.observe_le)}</Texte>
+              {item.note && <Texte style={{ marginTop: ESPACES.xs }}>{item.note}</Texte>}
+            </View>
+          </Carte>
         );
       }}
     />
