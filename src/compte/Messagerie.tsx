@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ReactElement, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, View } from "react-native";
 import { listerMessages, Message } from "../api/messages";
+import { formaterDateLancement } from "../composants/FicheLancement";
 import ImageEspace from "../composants/ImageEspace";
 import MessageVerrouille from "../composants/MessageVerrouille";
 import { formaterHeure, formaterJour } from "../partage/partagerPassage";
@@ -54,6 +55,9 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
   // verrouillé jusqu'au prochain passage de l'ISS au-dessus de nous.
   const verrouille = (m: Message) => m.cache_sous_iss && nonLu(m);
   const aDesVerrouilles = messages.some(verrouille);
+  // Un message reçu, caché dans une constellation, pas encore ouvert : il
+  // s'ouvre seulement en visant cette constellation avec le Viseur.
+  const dansConstellation = (m: Message) => m.cache_constellation && nonLu(m);
   // Les passages ne sont calculés que s'il y a au moins un message verrouillé.
   const iss = usePassagesIss(aDesVerrouilles);
 
@@ -69,7 +73,7 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
   // En touchant un message non lu, on le marque comme ouvert. Un message
   // caché sous l'ISS ne s'ouvre pas comme ça : il a son propre bouton.
   function ouvrir(m: Message) {
-    if (!nonLu(m) || m.cache_sous_iss) return;
+    if (!nonLu(m) || m.cache_sous_iss || m.cache_constellation) return;
     marquer(m);
   }
 
@@ -111,6 +115,14 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
       icone = "sparkles-outline";
       couleur = couleurs.lavande;
       texte = `Constellation : ${d.nom}`;
+    } else if (m.type === "regard") {
+      icone = "eye-outline";
+      couleur = couleurs.lavande;
+      texte = `Regards croisés : ${d.nom}`;
+    } else if (m.type === "lancement") {
+      icone = "rocket-outline";
+      couleur = couleurs.attention;
+      texte = `Lancement : ${d.nom}, ${formaterDateLancement(d.date)}${d.agence ? ` (${d.agence})` : ""}`;
     } else {
       return null;
     }
@@ -145,8 +157,8 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
         )}
       </View>
       <Texte variante="petit">
-        Pour envoyer un message, utilise « Envoyer à un ami » sur une photo, un passage de l'ISS
-        ou une constellation. Tu ne peux écrire qu'à tes amis.
+        Pour envoyer un message, utilise « Envoyer à un ami » sur une photo, un passage de l'ISS,
+        une constellation ou un lancement. Tu ne peux écrire qu'à tes amis.
       </Texte>
       {chargement && <ActivityIndicator color={couleurs.accentTexte} />}
       {erreur && (
@@ -210,7 +222,29 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: couleurs.rose }} />
               )}
             </View>
-            {verrouille(item) ? (
+            {dansConstellation(item) ? (
+              // Message caché dans une constellation, pas encore trouvé :
+              // on ne montre pas son contenu.
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: ESPACES.s,
+                  backgroundColor: couleurs.champ,
+                  borderRadius: ARRONDIS.bouton,
+                  padding: ESPACES.m,
+                }}
+              >
+                <Ionicons name="lock-closed-outline" size={20} color={couleurs.lavande} />
+                <Texte variante="petit" style={{ flex: 1 }}>
+                  {autre ?? "Ton ami"} t'a caché un message dans{" "}
+                  <Texte variante="petit" couleur={couleurs.lavande}>
+                    {(item.donnees as { nom?: string } | null)?.nom ?? "une constellation"}
+                  </Texte>
+                  . Va dans le Viseur et vise-la pour l'ouvrir.
+                </Texte>
+              </View>
+            ) : verrouille(item) ? (
               <MessageVerrouille
                 expediteur={autre ?? "?"}
                 enCours={iss.enCours}
@@ -222,6 +256,18 @@ export default function Messagerie({ entete }: { entete: ReactElement }) {
               />
             ) : (
               <>
+                {item.cache_constellation && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs }}>
+                    <Ionicons name="sparkles-outline" size={14} color={couleurs.lavande} />
+                    <Texte variante="petit" couleur={couleurs.lavande}>
+                      {recu
+                        ? "Trouvé en visant la constellation"
+                        : item.ouvert_le
+                          ? "Caché dans la constellation · trouvé par ton ami"
+                          : "Caché dans la constellation · pas encore trouvé"}
+                    </Texte>
+                  </View>
+                )}
                 {item.cache_sous_iss && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs }}>
                     <Ionicons name="lock-open-outline" size={14} color={couleurs.lavande} />

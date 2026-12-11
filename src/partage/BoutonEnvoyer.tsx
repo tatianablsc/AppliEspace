@@ -45,6 +45,11 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
   // Option « Cacher sous l'ISS » : le message ne s'ouvrira que pendant un
   // passage de l'ISS au-dessus du destinataire.
   const [sousIss, setSousIss] = useState(false);
+  // Option « Cacher dans la constellation » (seulement quand on envoie une
+  // constellation) : le message ne s'ouvrira que quand le destinataire
+  // visera cette constellation avec le Viseur.
+  const [dansConstellation, setDansConstellation] = useState(false);
+  const nomConstellation = type === "constellation" ? (donnees as { nom: string }).nom : null;
   const [envoi, setEnvoi] = useState(false);
 
   // À l'ouverture de la fenêtre, on charge la liste de ses amis.
@@ -85,6 +90,7 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
     setDestinataire(null);
     setPrenom(null);
     setSousIss(false);
+    setDansConstellation(false);
     setOuvert(true);
   }
 
@@ -114,13 +120,16 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
         contenu: message.trim(),
         donnees,
         cacheSousIss: sousIss,
+        cacheConstellation: dansConstellation,
       });
       setOuvert(false);
       Alert.alert(
         "Envoyé",
         sousIss
           ? `Ton message est caché sous l'ISS : ${destinataire.pseudo} pourra l'ouvrir au prochain passage de l'ISS au-dessus de chez lui.`
-          : `Ton message est parti chez ${destinataire.pseudo}.`
+          : dansConstellation
+            ? `Ton message est caché dans ${nomConstellation} : ${destinataire.pseudo} devra viser ${nomConstellation} avec le Viseur pour l'ouvrir.`
+            : `Ton message est parti chez ${destinataire.pseudo}.`
       );
     } catch (e) {
       Alert.alert("Envoyer", e instanceof Error ? e.message : "Une erreur est survenue.");
@@ -252,11 +261,36 @@ export default function BoutonEnvoyer({ type, donnees, apercu, texte, petit }: P
                   </View>
                   <Switch
                     value={sousIss}
-                    onValueChange={setSousIss}
+                    onValueChange={(valeur) => {
+                      setSousIss(valeur);
+                      // Un message ne peut être caché qu'à un seul endroit.
+                      if (valeur) setDansConstellation(false);
+                    }}
                     trackColor={{ true: couleurs.accent, false: couleurs.bordure }}
                     thumbColor={couleurs.texte}
                   />
                 </Carte>
+                {/* Option : cacher le message dans la constellation envoyée */}
+                {nomConstellation && (
+                  <Carte style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.m }}>
+                    <Ionicons name="sparkles-outline" size={22} color={couleurs.lavande} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Texte variante="gras">Cacher dans {nomConstellation}</Texte>
+                      <Texte variante="petit">
+                        Ton ami devra viser {nomConstellation} avec le Viseur pour l'ouvrir.
+                      </Texte>
+                    </View>
+                    <Switch
+                      value={dansConstellation}
+                      onValueChange={(valeur) => {
+                        setDansConstellation(valeur);
+                        if (valeur) setSousIss(false);
+                      }}
+                      trackColor={{ true: couleurs.accent, false: couleurs.bordure }}
+                      thumbColor={couleurs.texte}
+                    />
+                  </Carte>
+                )}
                 <Bouton
                   titre={`Envoyer à ${destinataire.pseudo}`}
                   icone="paper-plane"
