@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { getPhotoDuJour, PhotoDuJour } from "../../api/nasa";
 import Bouton from "../../composants/Bouton";
+import BoutonFavori from "../../composants/BoutonFavori";
 import ImageEspace from "../../composants/ImageEspace";
 import { useModeNuit } from "../../theme/ModeNuit";
 
@@ -84,6 +85,7 @@ export default function Detail() {
         {photo.title}
       </Text>
       <Text style={{ color: couleurs.texteSecondaire }}>{photo.date}</Text>
+      <BoutonFavori photo={photo} />
       <Text style={{ lineHeight: 22, color: couleurs.texte }}>
         {photo.explanation}
       </Text>
@@ -99,4 +101,4 @@ export default function Detail() {
       </Pressable>
     </ScrollView>
   );
-}
+}
