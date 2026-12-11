@@ -21,6 +21,13 @@ function couleurNote(note: number, couleurs: Couleurs): string {
   return couleurs.danger;
 }
 
+// Réponse courte et directe à la question « Je peux observer ? ».
+function reponseCourte(note: number): string {
+  if (note >= 7) return "Oui !";
+  if (note >= 4) return "Un peu";
+  return "Pas ce soir";
+}
+
 export default function Ciel() {
   const { couleurs } = useModeNuit();
   const [lieu, setLieu] = useState<Lieu | null>(null);
@@ -113,37 +120,30 @@ export default function Ciel() {
         />
       }
     >
-      {/* La note du soir */}
-      <Carte style={{ alignItems: "center", gap: ESPACES.m, paddingVertical: ESPACES.l }}>
-        <View style={{ alignItems: "center", gap: ESPACES.xs }}>
-          <Texte variante="etiquette">Ce soir</Texte>
-          <Texte variante="titre" centre>
-            Je peux observer ?
+      {/* Le bloc « Ce soir » : la réponse à « Je peux observer ? » en grand,
+          la note dans un cercle à côté, puis les chiffres utiles en dessous. */}
+      <Carte couleurBord={couleurDuScore} style={{ gap: ESPACES.m, padding: ESPACES.l }}>
+        {/* Ligne du haut : « Ce soir » à gauche, la ville à droite */}
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Texte variante="etiquette" couleur={couleurs.accentTexte}>
+            Ce soir
           </Texte>
           {lieu?.nom && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs }}>
-              <Ionicons name="location-outline" size={14} color={couleurs.texteSecondaire} />
-              <Texte variante="petit">{lieu.nom}</Texte>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.xs, flexShrink: 1 }}>
+              <Ionicons name="location-outline" size={16} color={couleurs.texteSecondaire} />
+              <Texte variante="petit" numberOfLines={1}>
+                {lieu.nom}
+              </Texte>
             </View>
           )}
         </View>
 
-        {/* Le cercle de la note : un anneau fin autour, un plus épais dedans */}
-        <View
-          style={{
-            width: 156,
-            height: 156,
-            borderRadius: ARRONDIS.rond,
-            borderWidth: 1,
-            borderColor: couleurs.bordure,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
+        {/* Le cercle de la note à gauche, la réponse à droite */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.l }}>
           <View
             style={{
-              width: 136,
-              height: 136,
+              width: 120,
+              height: 120,
               borderRadius: ARRONDIS.rond,
               borderWidth: 6,
               borderColor: couleurDuScore,
@@ -151,52 +151,77 @@ export default function Ciel() {
               alignItems: "center",
             }}
           >
-            <Texte variante="chiffre" couleur={couleurDuScore} style={{ lineHeight: 52 }}>
+            <Texte variante="chiffre" couleur={couleurDuScore} style={{ lineHeight: 56 }}>
               {soiree.note}
             </Texte>
             <Texte variante="petit">sur 10</Texte>
           </View>
+          <View style={{ flex: 1, gap: ESPACES.xs }}>
+            <Texte variante="sousTitre">Je peux observer ?</Texte>
+            <Texte variante="grandTitre" couleur={couleurDuScore}>
+              {reponseCourte(soiree.note)}
+            </Texte>
+          </View>
         </View>
 
-        <Texte centre style={{ paddingHorizontal: ESPACES.s }}>
-          {soiree.phrase}
-        </Texte>
+        <Texte>{soiree.phrase}</Texte>
+
+        {/* Trait de séparation */}
+        <View style={{ height: 1, backgroundColor: couleurs.bordure }} />
+
+        {/* Trois chiffres côte à côte : nuages, Lune, début de la nuit noire */}
+        <View style={{ flexDirection: "row", gap: ESPACES.s }}>
+          <Chiffre
+            icone="cloud-outline"
+            couleur={couleurs.lavande}
+            nom="Nuages"
+            valeur={`${soiree.nuagesMoyens} %`}
+          />
+          <Chiffre
+            icone="moon-outline"
+            couleur={couleurs.accentTexte}
+            nom="Lune"
+            valeur={`${Math.round(soiree.lune.eclairement * 100)} %`}
+            detail={soiree.lune.nom}
+          />
+          <Chiffre
+            icone="time-outline"
+            couleur={couleurs.texteSecondaire}
+            nom="Nuit noire"
+            valeur={soiree.debutNuit ? formaterHeure(soiree.debutNuit) : "—"}
+          />
+        </View>
+
+        {/* Le meilleur moment, mis en avant dans un encadré */}
+        {soiree.meilleureHeure && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: ESPACES.s,
+              backgroundColor: couleurs.champ,
+              borderRadius: ARRONDIS.bouton,
+              padding: 12,
+            }}
+          >
+            <Ionicons name="star" size={20} color={couleurs.attention} />
+            <Texte style={{ flex: 1 }}>
+              Meilleur moment : vers{" "}
+              <Texte variante="gras" couleur={couleurs.attention}>
+                {formaterHeure(soiree.meilleureHeure)}
+              </Texte>
+            </Texte>
+          </View>
+        )}
+        {soiree.lune.eclairement > 0.7 && (
+          <LigneInfo icone="alert-circle-outline" texte="La Lune va cacher les étoiles les plus faibles" />
+        )}
       </Carte>
-
-      {/* Nuages et Lune côte à côte */}
-      <View style={{ flexDirection: "row", gap: ESPACES.m }}>
-        <Carte style={{ flex: 1 }}>
-          <Ionicons name="cloud-outline" size={22} color={couleurs.lavande} />
-          <Texte variante="etiquette">Nuages</Texte>
-          <Texte variante="titre">{soiree.nuagesMoyens} %</Texte>
-          <Texte variante="petit">du ciel couvert</Texte>
-        </Carte>
-        <Carte style={{ flex: 1 }}>
-          <Ionicons name="moon-outline" size={22} color={couleurs.accentTexte} />
-          <Texte variante="etiquette">Lune</Texte>
-          <Texte variante="titre">{Math.round(soiree.lune.eclairement * 100)} %</Texte>
-          <Texte variante="petit">{soiree.lune.nom}</Texte>
-        </Carte>
-      </View>
-
-      {(soiree.debutNuit || soiree.meilleureHeure || soiree.lune.eclairement > 0.7) && (
-        <Carte>
-          {soiree.debutNuit && (
-            <LigneInfo icone="time-outline" texte={`Nuit noire à partir de ${formaterHeure(soiree.debutNuit)}`} />
-          )}
-          {soiree.meilleureHeure && (
-            <LigneInfo icone="star-outline" texte={`Meilleur moment : vers ${formaterHeure(soiree.meilleureHeure)}`} />
-          )}
-          {soiree.lune.eclairement > 0.7 && (
-            <LigneInfo icone="alert-circle-outline" texte="La Lune va cacher les étoiles les plus faibles" />
-          )}
-        </Carte>
-      )}
 
       {/* L'ISS */}
       <Carte couleurBord={couleurs.positif}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
-          <Ionicons name="globe-outline" size={20} color={couleurs.positif} />
+          <Ionicons name="globe-outline" size={22} color={couleurs.positif} />
           <Texte variante="sousTitre">Station spatiale</Texte>
         </View>
         {passageCeSoir ? (
@@ -245,12 +270,44 @@ export default function Ciel() {
   );
 }
 
+// Un chiffre du bloc « Ce soir » : une icône, un nom, la valeur en grand.
+function Chiffre({
+  icone,
+  couleur,
+  nom,
+  valeur,
+  detail,
+}: {
+  icone: keyof typeof Ionicons.glyphMap;
+  couleur: string;
+  nom: string;
+  valeur: string;
+  detail?: string;
+}) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
+      <Ionicons name={icone} size={24} color={couleur} />
+      <Texte variante="etiquette" centre>
+        {nom}
+      </Texte>
+      <Texte variante="titre" centre>
+        {valeur}
+      </Texte>
+      {detail && (
+        <Texte variante="petit" centre numberOfLines={2}>
+          {detail}
+        </Texte>
+      )}
+    </View>
+  );
+}
+
 // Une ligne avec une petite icône devant.
 function LigneInfo({ icone, texte }: { icone: keyof typeof Ionicons.glyphMap; texte: string }) {
   const { couleurs } = useModeNuit();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
-      <Ionicons name={icone} size={16} color={couleurs.texteSecondaire} />
+      <Ionicons name={icone} size={18} color={couleurs.texteSecondaire} />
       <Texte style={{ flex: 1 }}>{texte}</Texte>
     </View>
   );
@@ -275,7 +332,7 @@ function ListeObjets({
   return (
     <Carte>
       <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
-        <Ionicons name={icone} size={18} color={couleur} />
+        <Ionicons name={icone} size={22} color={couleur} />
         <Texte variante="sousTitre">{titre}</Texte>
       </View>
       {objets.length === 0 ? (
