@@ -41,7 +41,7 @@ Le compte est facultatif (« continuer sans compte »). On peut se connecter ave
 - **Message caché sous l'ISS** : le message ne s'ouvre que pendant un passage de l'ISS au-dessus du destinataire.
 - **Message caché dans une constellation** : le message ne s'ouvre que quand le destinataire vise cette constellation avec le Viseur.
 - **Regards croisés** : quand deux amis visent la même étoile ou la même constellation au même moment, une fenêtre s'ouvre sur les deux téléphones.
-- **Étoile filante** : secouer le téléphone dans le Viseur (ou toucher l'écran 3 fois) fait passer une étoile filante, et on peut faire un vœu.
+- **Étoile filante** : secouer le téléphone dans le Viseur (ou toucher l'écran avec 3 doigts) fait passer une étoile filante, et on peut faire un vœu.
 - **Décollage secret** : un appui long sur le compte à rebours du prochain lancement fait décoller une fusée.
 
 ## Les fonctions du téléphone utilisées
