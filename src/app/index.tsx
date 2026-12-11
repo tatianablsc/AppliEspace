@@ -8,7 +8,7 @@ import { getNuages } from "../api/meteo";
 import { calculerCeSoir, CeSoir, ObjetAReperer } from "../astro/ceSoir";
 import { calculerPassages, creerSatellite, direction, Passage } from "../astro/passages";
 import { evaluerSoiree, Soiree } from "../astro/soiree";
-import { Carte, Chargement, EtatVide, Texte } from "../composants/ui";
+import { Carte, Chargement, EtatVide, Losange, SeparateurOrne, Texte } from "../composants/ui";
 import { formaterHeure } from "../partage/partagerPassage";
 import { ARRONDIS, ESPACES } from "../theme/design";
 import { Couleurs, useModeNuit } from "../theme/ModeNuit";
@@ -122,7 +122,7 @@ export default function Ciel() {
     >
       {/* Le bloc « Ce soir » : la réponse à « Je peux observer ? » en grand,
           la note dans un cercle à côté, puis les chiffres utiles en dessous. */}
-      <Carte couleurBord={couleurDuScore} style={{ gap: ESPACES.m, padding: ESPACES.l }}>
+      <Carte orne couleurBord={couleurDuScore} style={{ gap: ESPACES.m, padding: ESPACES.l }}>
         {/* Ligne du haut : « Ce soir » à gauche, la ville à droite */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Texte variante="etiquette" couleur={couleurs.accentTexte}>
@@ -140,21 +140,46 @@ export default function Ciel() {
 
         {/* Le cercle de la note à gauche, la réponse à droite */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.l }}>
+          {/* Anneau doré en pointillés autour du cercle de la note, avec un
+              petit losange en haut, en bas, à gauche et à droite */}
           <View
             style={{
-              width: 120,
-              height: 120,
+              width: 136,
+              height: 136,
               borderRadius: ARRONDIS.rond,
-              borderWidth: 6,
-              borderColor: couleurDuScore,
+              borderWidth: 1,
+              borderStyle: "dashed",
+              borderColor: couleurs.accentTexte,
               justifyContent: "center",
               alignItems: "center",
             }}
           >
-            <Texte variante="chiffre" couleur={couleurDuScore} style={{ lineHeight: 56 }}>
-              {soiree.note}
-            </Texte>
-            <Texte variante="petit">sur 10</Texte>
+            {[
+              { top: -4, left: 64 },
+              { bottom: -4, left: 64 },
+              { left: -4, top: 64 },
+              { right: -4, top: 64 },
+            ].map((place, i) => (
+              <View key={i} style={{ position: "absolute", ...place }}>
+                <Losange taille={7} couleur={couleurs.accentTexte} />
+              </View>
+            ))}
+            <View
+              style={{
+                width: 120,
+                height: 120,
+                borderRadius: ARRONDIS.rond,
+                borderWidth: 6,
+                borderColor: couleurDuScore,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Texte variante="chiffre" couleur={couleurDuScore} style={{ lineHeight: 56 }}>
+                {soiree.note}
+              </Texte>
+              <Texte variante="petit">sur 10</Texte>
+            </View>
           </View>
           <View style={{ flex: 1, gap: ESPACES.xs }}>
             <Texte variante="sousTitre">Je peux observer ?</Texte>
@@ -166,8 +191,8 @@ export default function Ciel() {
 
         <Texte>{soiree.phrase}</Texte>
 
-        {/* Trait de séparation */}
-        <View style={{ height: 1, backgroundColor: couleurs.bordure }} />
+        {/* Trait de séparation décoré */}
+        <SeparateurOrne />
 
         {/* Trois chiffres côte à côte : nuages, Lune, début de la nuit noire */}
         <View style={{ flexDirection: "row", gap: ESPACES.s }}>
@@ -219,7 +244,7 @@ export default function Ciel() {
       </Carte>
 
       {/* L'ISS */}
-      <Carte couleurBord={couleurs.positif}>
+      <Carte orne couleurBord={couleurs.positif}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
           <Ionicons name="globe-outline" size={22} color={couleurs.positif} />
           <Texte variante="sousTitre">Station spatiale</Texte>
@@ -241,9 +266,17 @@ export default function Ciel() {
 
       {ceSoir && (
         <>
-          <View style={{ marginTop: ESPACES.s }}>
-            <Texte variante="titre">Ce soir dans le ciel</Texte>
-            <Texte variante="petit">Vers {formaterHeure(ceSoir.heure)}</Texte>
+          {/* Titre de la partie, centré entre deux séparateurs décorés */}
+          <View style={{ marginTop: ESPACES.s, gap: ESPACES.xs, alignItems: "center" }}>
+            <View style={{ alignSelf: "stretch" }}>
+              <SeparateurOrne />
+            </View>
+            <Texte variante="titre" centre>
+              Ce soir dans le ciel
+            </Texte>
+            <Texte variante="petit" centre>
+              Vers {formaterHeure(ceSoir.heure)}
+            </Texte>
           </View>
           <ListeObjets
             titre="Planètes"
@@ -330,7 +363,7 @@ function ListeObjets({
   if (objets.length === 0 && !vide) return null;
 
   return (
-    <Carte>
+    <Carte orne>
       <View style={{ flexDirection: "row", alignItems: "center", gap: ESPACES.s }}>
         <Ionicons name={icone} size={22} color={couleur} />
         <Texte variante="sousTitre">{titre}</Texte>
