@@ -1,5 +1,4 @@
 import { Provider, Session } from "@supabase/supabase-js";
-import Constants, { ExecutionEnvironment } from "expo-constants";
 import { getBundleOrigin } from "expo/internal/bundle-origin";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -29,14 +28,14 @@ const ContexteCompte = createContext<ValeurCompte | null>(null);
 // l'appli installée, à appliespace://auth.
 function adresseDeRetour(): string {
   const adresse = Linking.createURL("auth");
-  // Sur certains téléphones, dans Expo Go, createURL renvoie appliespace://auth.
-  // Expo Go ne sait pas ouvrir cette adresse : la page de connexion reste
-  // alors bloquée. On reconstruit l'adresse Expo Go à partir du serveur
-  // d'où l'appli a été chargée.
-  const dansExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-  if (dansExpoGo && !adresse.startsWith("exp")) {
+  // En développement (Expo Go), l'appli est chargée depuis le serveur
+  // d'Expo (le tunnel). Sur les téléphones qui ne sont pas ceux du
+  // développeur, createURL renvoie appliespace://auth, qu'Expo Go ne sait
+  // pas ouvrir : la page de connexion reste alors bloquée. On reconstruit
+  // donc l'adresse Expo Go à partir de l'adresse de ce serveur.
+  if (__DEV__) {
     const origine = getBundleOrigin();
-    if (origine) {
+    if (origine && origine.startsWith("http")) {
       const serveur = new URL(origine);
       const schema = serveur.protocol === "https:" ? "exps" : "exp";
       return `${schema}://${serveur.host}/--/auth`;
@@ -125,7 +124,13 @@ export function FournisseurCompte({ children }: { children: ReactNode }) {
       throw new Error(String(queryParams?.error_description ?? "Connexion annulée."));
     }
     const echange = await supabase.auth.exchangeCodeForSession(code);
-    if (echange.error) throw echange.error;
+    if (echange.error) {
+      // Sur Android, le lien de retour ouvre aussi l'appli, et le fichier
+      // +native-intent.tsx a peut-être déjà échangé ce code. Si on est
+      // connecté, tout va bien.
+      const { data: actuelle } = await supabase.auth.getSession();
+      if (!actuelle.session) throw echange.error;
+    }
   }
 
   async function changerPseudo(nouveau: string) {
