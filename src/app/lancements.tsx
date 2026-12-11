@@ -4,6 +4,7 @@ import { FlatList, View } from "react-native";
 import { getLancements, Lancement } from "../api/lancements";
 import CompteARebours from "../composants/CompteARebours";
 import FicheLancement, { formaterDateLancement } from "../composants/FicheLancement";
+import FuseeSecrete from "../composants/FuseeSecrete";
 import ImageEspace from "../composants/ImageEspace";
 import StatutLancement from "../composants/StatutLancement";
 import { Carte, Chargement, EtatVide, Texte } from "../composants/ui";
@@ -18,6 +19,16 @@ export default function Lancements() {
   const [actualisation, setActualisation] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [choisi, setChoisi] = useState<Lancement | null>(null);
+  // Décollage secret : un appui long sur la grande carte lance une fusée.
+  const [decollage, setDecollage] = useState(false);
+  // Heure actuelle, mise à jour chaque minute : comme ça, un lancement
+  // disparaît de la liste dès qu'il est passé, même si l'écran reste ouvert.
+  const [maintenant, setMaintenant] = useState(Date.now());
+
+  useEffect(() => {
+    const minuteur = setInterval(() => setMaintenant(Date.now()), 60 * 1000);
+    return () => clearInterval(minuteur);
+  }, []);
 
   function charger(forcer = false) {
     setErreur(null);
@@ -58,14 +69,16 @@ export default function Lancements() {
     );
   }
 
-  // Le prochain décollage : le premier lancement pas encore parti (ou parti
-  // il y a moins de 30 minutes) qui n'est pas déjà terminé.
-  const maintenant = Date.now();
+  // Launch Library garde dans « upcoming » des lancements partis depuis
+  // quelques heures. On ne garde que ceux qui ne sont pas encore partis
+  // (ou partis il y a moins de 30 minutes) et qui ne sont pas terminés.
   const termines = ["Success", "Failure", "Partial Failure"];
-  const prochain = lancements.find(
+  const aVenir = lancements.filter(
     (l) => new Date(l.date).getTime() > maintenant - 30 * 60 * 1000 && !termines.includes(l.statut)
   );
-  const autres = lancements.filter((l) => l !== prochain);
+  // Le prochain décollage : le premier de cette liste (elle est déjà triée).
+  const prochain = aVenir[0];
+  const autres = aVenir.slice(1);
 
   return (
     <>
@@ -79,7 +92,12 @@ export default function Lancements() {
           <View style={{ gap: ESPACES.m, marginBottom: ESPACES.s }}>
             {prochain && (
               // Grande carte du prochain décollage, avec le compte à rebours
-              <Carte onPress={() => setChoisi(prochain)} couleurBord={couleurs.attention} style={{ padding: 0, gap: 0 }}>
+              <Carte
+                onPress={() => setChoisi(prochain)}
+                onLongPress={() => setDecollage(true)}
+                couleurBord={couleurs.attention}
+                style={{ padding: 0, gap: 0 }}
+              >
                 {prochain.image && (
                   <ImageEspace uri={prochain.image} style={{ width: "100%", aspectRatio: 16 / 9 }} resizeMode="cover" />
                 )}
@@ -154,6 +172,11 @@ export default function Lancements() {
             <Ionicons name="chevron-forward" size={18} color={couleurs.texteDiscret} />
           </Carte>
         )}
+        ListEmptyComponent={
+          <Texte variante="petit" couleur={couleurs.texteDiscret} centre>
+            Aucun autre lancement prévu pour le moment.
+          </Texte>
+        }
         ListFooterComponent={
           recupereLe ? (
             <Texte variante="petit" couleur={couleurs.texteDiscret} centre style={{ marginTop: ESPACES.m }}>
@@ -164,6 +187,7 @@ export default function Lancements() {
           ) : undefined
         }
       />
+      <FuseeSecrete visible={decollage} onFin={() => setDecollage(false)} />
       <FicheLancement lancement={choisi} onFermer={() => setChoisi(null)} />
     </>
   );
