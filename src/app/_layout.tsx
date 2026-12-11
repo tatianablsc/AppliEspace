@@ -33,6 +33,9 @@ function Onglets() {
           headerTintColor: couleurs.titre,
           headerTitleStyle: { fontFamily: POLICES.titre, fontSize: 24 },
           headerTitleAlign: "center",
+          // Pas de titre en haut : le nom de l'onglet est déjà écrit dans la
+          // barre du bas. (« title » sert encore pour ce texte du bas.)
+          headerTitle: "",
           headerLeft: () => <BoutonCompte />,
           headerRight: () => <BoutonModeNuit />,
           tabBarStyle: {
