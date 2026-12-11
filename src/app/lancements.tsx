@@ -7,7 +7,7 @@ import FicheLancement, { formaterDateLancement } from "../composants/FicheLancem
 import FuseeSecrete from "../composants/FuseeSecrete";
 import ImageEspace from "../composants/ImageEspace";
 import StatutLancement from "../composants/StatutLancement";
-import { Carte, Chargement, EtatVide, Texte } from "../composants/ui";
+import { Carte, Chargement, EtatVide, SeparateurOrne, Texte, TitreOrne } from "../composants/ui";
 import { ARRONDIS, ESPACES, POLICES } from "../theme/design";
 import { useModeNuit } from "../theme/ModeNuit";
 
@@ -114,6 +114,7 @@ export default function Lancements() {
                       fontVariant: ["tabular-nums"],
                     }}
                   />
+                  <SeparateurOrne />
                   <Texte variante="titre">{prochain.nom}</Texte>
                   <Texte variante="petit">
                     {formaterDateLancement(prochain.date)}
@@ -123,9 +124,7 @@ export default function Lancements() {
                 </View>
               </Carte>
             )}
-            <Texte variante="titre" style={{ marginTop: ESPACES.s }}>
-              Les lancements à venir
-            </Texte>
+            <TitreOrne titre="Les lancements à venir" />
             {erreur && <Texte variante="petit">{erreur}</Texte>}
           </View>
         }
