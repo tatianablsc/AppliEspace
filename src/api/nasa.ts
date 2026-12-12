@@ -45,7 +45,7 @@ function convertir(donnees: ReponseNasa): PhotoDuJour {
   };
 }
 
-async function appeler(adresse: string): Promise<any> {
+async function appeler<T>(adresse: string): Promise<T> {
   let reponse: Response;
   try {
     reponse = await fetch(adresse);
@@ -62,7 +62,7 @@ async function appeler(adresse: string): Promise<any> {
     throw new Error(`La NASA a renvoyé une erreur (code ${reponse.status}).`);
   }
 
-  return await reponse.json();
+  return (await reponse.json()) as T;
 }
 
 export async function getPhotoDuJour(date?: string): Promise<PhotoDuJour> {
@@ -72,13 +72,13 @@ export async function getPhotoDuJour(date?: string): Promise<PhotoDuJour> {
     adresse = `${URL_APOD}/${dateCourte}`;
   }
 
-  const json = await appeler(adresse);
+  const json = await appeler<ReponseNasa | ReponseNasa[]>(adresse);
   const donnees: ReponseNasa = Array.isArray(json) ? json[0] : json;
   return convertir(donnees);
 }
 
 export async function getPhotosRecentes(page: number): Promise<PhotoDuJour[]> {
-  const json: ReponseNasa[] = await appeler(
+  const json = await appeler<ReponseNasa[]>(
     `${URL_APOD}?per_page=20&page=${page}`
   );
   return json.map(convertir);
