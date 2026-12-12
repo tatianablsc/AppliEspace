@@ -32,13 +32,28 @@ export type Catalogue = {
   constellations: Constellation[];
 };
 
+// Ce que renvoient les fichiers de d3-celestial (format GeoJSON) : seulement
+// les champs dont on se sert.
+type EtoileGeo = {
+  id: number;
+  properties: { mag: number; bv: string };
+  geometry: { coordinates: [number, number] };
+};
+type NomsEtoiles = Record<string, { name?: string; fr?: string }>;
+type ConstellationGeo = {
+  id: string;
+  properties: { name: string; fr?: string };
+  geometry: { coordinates: [number, number] };
+};
+type LignesGeo = { id: string; geometry: { coordinates: [number, number][][] } };
+
 // d3-celestial écrit l'ascension droite entre -180° et 180° :
 // on la remet entre 0° et 360°.
 function versAscensionDroite(longitude: number): number {
   return longitude < 0 ? longitude + 360 : longitude;
 }
 
-async function telecharger(fichier: string): Promise<any> {
+async function telecharger<T>(fichier: string): Promise<T> {
   let reponse: Response;
   try {
     reponse = await fetch(`${URL_DONNEES}/${fichier}`);
@@ -50,20 +65,20 @@ async function telecharger(fichier: string): Promise<any> {
   if (!reponse.ok) {
     throw new Error(`Le catalogue d'étoiles a renvoyé une erreur (code ${reponse.status}).`);
   }
-  return reponse.json();
+  return (await reponse.json()) as T;
 }
 
 async function construireCatalogue(): Promise<Catalogue> {
   const [stars, starnames, constellations, lignes] = await Promise.all([
-    telecharger("stars.6.json"),
-    telecharger("starnames.json"),
-    telecharger("constellations.json"),
-    telecharger("constellations.lines.json"),
+    telecharger<{ features: EtoileGeo[] }>("stars.6.json"),
+    telecharger<NomsEtoiles>("starnames.json"),
+    telecharger<{ features: ConstellationGeo[] }>("constellations.json"),
+    telecharger<{ features: LignesGeo[] }>("constellations.lines.json"),
   ]);
 
   const etoiles: Etoile[] = stars.features
-    .filter((f: any) => f.properties.mag <= MAGNITUDE_MAX)
-    .map((f: any) => {
+    .filter((f) => f.properties.mag <= MAGNITUDE_MAX)
+    .map((f) => {
       const noms = starnames[f.id];
       const nom = noms ? noms.fr || noms.name || null : null;
       return {
@@ -86,7 +101,7 @@ async function construireCatalogue(): Promise<Catalogue> {
     );
   }
 
-  const listeConstellations: Constellation[] = constellations.features.map((f: any) => ({
+  const listeConstellations: Constellation[] = constellations.features.map((f) => ({
     id: f.id,
     nom: f.properties.fr || f.properties.name,
     ascensionDroite: versAscensionDroite(f.geometry.coordinates[0]),
