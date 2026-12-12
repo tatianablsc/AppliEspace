@@ -10,11 +10,15 @@ import { AppState } from "react-native";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const cle = process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
-if (!url || !cle) {
-  throw new Error("Adresse ou clé Supabase manquante dans le fichier .env.");
+// Sans fichier .env, l'appli démarre quand même : le ciel, l'ISS, les photos
+// et les lancements marchent. Seules les fonctions du compte échouent, avec
+// leur message d'erreur habituel.
+export const supabaseConfigure = Boolean(url && cle);
+if (!supabaseConfigure) {
+  console.warn("Adresse ou clé Supabase manquante dans le fichier .env : le compte ne marchera pas.");
 }
 
-export const supabase = createClient(url, cle, {
+export const supabase = createClient(url || "https://non-configure.supabase.co", cle || "cle-manquante", {
   auth: {
     // La session (le fait d'être connecté) est enregistrée dans le
     // téléphone : on reste connecté même après avoir fermé l'appli.
