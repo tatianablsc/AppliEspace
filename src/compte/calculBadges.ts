@@ -25,7 +25,9 @@ function compterDifferents(liste: string[]): number {
 // Le jour (dans le fuseau horaire du téléphone) d'une observation, ex. « 2026-12-11 ».
 function jour(iso: string): string {
   const d = new Date(iso);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const mois = String(d.getMonth() + 1).padStart(2, "0");
+  const date = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mois}-${date}`;
 }
 
 function objetsDe(observations: Observation[], categorie: Observation["categorie"]): string[] {
