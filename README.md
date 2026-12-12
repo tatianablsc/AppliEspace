@@ -1,5 +1,9 @@
 # AppliEspace
 
+<p align="center">
+  <img src="assets/images/icon.png" width="140" alt="Icône de l'appli" />
+</p>
+
 Application mobile pour observer le ciel : savoir si la soirée est bonne pour observer, suivre la Station spatiale internationale (ISS), reconnaître les étoiles et les constellations avec la caméra, voir les photos de la NASA et les prochains lancements de fusées, et partager tout ça avec ses amis.
 
 Projet de développement mobile, Bachelor informatique, ECE.
