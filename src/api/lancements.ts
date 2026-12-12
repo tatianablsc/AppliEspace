@@ -39,11 +39,28 @@ export type Lancement = {
 
 type Cache = { lancements: Lancement[]; recupereLe: number };
 
+// Ce que renvoie l'API : seulement les champs dont on se sert. Presque tout
+// peut manquer, d'où les « ? ».
+type VideoApi = { url?: string; publisher?: string; source?: string; type?: { name?: string } };
+
+type LancementApi = {
+  id: string;
+  name: string;
+  net: string;
+  status?: { abbrev?: string; name?: string };
+  launch_service_provider?: { name?: string } | null;
+  rocket?: { configuration?: { full_name?: string; name?: string } };
+  mission?: { name?: string; description?: string; orbit?: { name?: string } } | null;
+  pad?: { name?: string; location?: { name?: string }; country?: { name?: string } };
+  image?: { image_url?: string; thumbnail_url?: string; credit?: string } | null;
+  vid_urls?: VideoApi[];
+};
+
 // Les liens vidéo du lancement. On met les diffusions officielles en premier
 // (le type vaut alors « Official Webcast »), et on en garde 3 au maximum.
-function convertirVideos(liste: any[] | undefined): Video[] {
+function convertirVideos(liste: VideoApi[] | undefined): Video[] {
   const videos: Video[] = (liste ?? [])
-    .filter((v) => typeof v?.url === "string")
+    .filter((v): v is VideoApi & { url: string } => typeof v?.url === "string")
     .map((v) => ({
       url: v.url,
       auteur: v.publisher ?? v.source ?? "Vidéo",
@@ -56,7 +73,7 @@ function convertirVideos(liste: any[] | undefined): Video[] {
 
 // On ne garde que les informations utiles, avec des noms en français.
 // Le « ?. » évite une erreur quand une partie manque dans la réponse.
-function convertir(l: any): Lancement {
+function convertir(l: LancementApi): Lancement {
   return {
     id: l.id,
     nom: l.name,
@@ -100,7 +117,7 @@ async function telecharger(): Promise<Lancement[]> {
   if (!reponse.ok) {
     throw new Error(`Launch Library a renvoyé une erreur (code ${reponse.status}).`);
   }
-  const json = await reponse.json();
+  const json = (await reponse.json()) as { results?: LancementApi[] };
   return (json.results ?? []).map(convertir);
 }
 
