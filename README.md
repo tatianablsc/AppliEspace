@@ -87,14 +87,14 @@ React Native avec Expo (Expo Router pour la navigation), TypeScript, Supabase (b
    npm install
    ```
 
-2. Créer un fichier `.env` à la racine avec les identifiants Supabase :
+2. Créer un fichier `.env` à la racine avec les identifiants Supabase (modèle dans `.env.example`) :
 
    ```
    EXPO_PUBLIC_SUPABASE_URL=...
    EXPO_PUBLIC_SUPABASE_KEY=...
    ```
 
-3. Créer la base : dans l'éditeur SQL de Supabase, exécuter `supabase/schema.sql` (toute la base), puis `supabase/08_regards_et_constellations.sql` (regards croisés). Les autres fichiers numérotés sont les étapes déjà incluses dans `schema.sql`.
+3. Créer la base : dans l'éditeur SQL de Supabase, exécuter `supabase/schema.sql`, qui contient toute la base.
 
 4. Démarrer l'appli, puis scanner le QR code avec Expo Go :
 
